@@ -16,10 +16,35 @@ jobs:
           distribution: temurin
           java-version: 17
 
+      # Signing: the keystore lives only in GitHub Secrets, never in the repo.
+      # RETUI_KEYSTORE_BASE64 = base64 of the .jks file, plus RETUI_STORE_PASSWORD,
+      # RETUI_KEY_ALIAS and RETUI_KEY_PASSWORD. Without them the APK is built unsigned-by-us.
+      - name: Write signing config from secrets
+        env:
+          RETUI_KEYSTORE_BASE64: ${{ secrets.RETUI_KEYSTORE_BASE64 }}
+          RETUI_STORE_PASSWORD: ${{ secrets.RETUI_STORE_PASSWORD }}
+          RETUI_KEY_ALIAS: ${{ secrets.RETUI_KEY_ALIAS }}
+          RETUI_KEY_PASSWORD: ${{ secrets.RETUI_KEY_PASSWORD }}
+        run: |
+          if [ -z "$RETUI_KEYSTORE_BASE64" ]; then
+            echo "::warning::No signing secrets set; the APK will use the runner's debug key."
+            exit 0
+          fi
+          echo "$RETUI_KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/retui-release.jks"
+          {
+            echo "storeFile=$RUNNER_TEMP/retui-release.jks"
+            echo "storePassword=$RETUI_STORE_PASSWORD"
+            echo "keyAlias=$RETUI_KEY_ALIAS"
+            echo "keyPassword=$RETUI_KEY_PASSWORD"
+          } > local.properties
+
       - name: Build fdroid debug APK
+        env:
+          # Always rises with each run, so Android accepts the new build as an update.
+          VERSION_CODE: ${{ format('{0}', 808 + github.run_number) }}
         run: |
           chmod +x gradlew
-          ./gradlew :app:assembleFdroidDebug
+          ./gradlew :app:assembleFdroidDebug -PretuiVersionCode=$VERSION_CODE
 
       - uses: actions/upload-artifact@v4
         with:
