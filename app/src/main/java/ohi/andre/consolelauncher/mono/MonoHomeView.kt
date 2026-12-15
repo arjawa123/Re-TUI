@@ -309,8 +309,9 @@ class MonoHomeView(context: Context, private val source: Source) : FrameLayout(c
         ViewCompat.setOnApplyWindowInsetsListener(this) { view, insets ->
             val bars = insets.getInsets(WindowInsetsCompat.Type.systemBars() or WindowInsetsCompat.Type.displayCutout())
             val ime = insets.getInsets(WindowInsetsCompat.Type.ime())
-            // The keyboard lifts the command line; the panels give up the room under the suggestions.
-            windowInsets = intArrayOf(bars.left, bars.top, bars.right, maxOf(bars.bottom, ime.bottom))
+            // The launcher window already shrinks above the keyboard (adjustResize), so the keyboard's height must not
+            // also be padded here: doing both squashed the panels flat. Only the system bars are padded.
+            windowInsets = intArrayOf(bars.left, bars.top, bars.right, bars.bottom)
             applyInsetPadding()
             // Putting the keyboard away with nothing typed means done searching: close the suggestions too.
             val imeShown = ime.bottom > 0
