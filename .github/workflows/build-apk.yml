@@ -18,7 +18,7 @@ jobs:
 
       # Signing: the keystore lives only in GitHub Secrets, never in the repo.
       # RETUI_KEYSTORE_BASE64 = base64 of the .jks file, plus RETUI_STORE_PASSWORD,
-      # RETUI_KEY_ALIAS and RETUI_KEY_PASSWORD. Without them the APK is built unsigned-by-us.
+      # RETUI_KEY_ALIAS and RETUI_KEY_PASSWORD. Without them the runner's debug key is used.
       - name: Write signing config from secrets
         env:
           RETUI_KEYSTORE_BASE64: ${{ secrets.RETUI_KEYSTORE_BASE64 }}
@@ -39,11 +39,10 @@ jobs:
           } > local.properties
 
       - name: Build fdroid debug APK
-        env:
-          # Always rises with each run, so Android accepts the new build as an update.
-          VERSION_CODE: ${{ format('{0}', 808 + github.run_number) }}
         run: |
           chmod +x gradlew
+          # Rises with each run, so Android accepts the new build as an update.
+          VERSION_CODE=$((808 + GITHUB_RUN_NUMBER))
           ./gradlew :app:assembleFdroidDebug -PretuiVersionCode=$VERSION_CODE
 
       - uses: actions/upload-artifact@v4
