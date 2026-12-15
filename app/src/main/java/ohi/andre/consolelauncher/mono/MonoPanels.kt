@@ -66,8 +66,10 @@ class MonoKit(val context: Context, val ink: Int, val paper: Int, val face: Type
         typeface = face
         LauncherFontScale.setBaseSize(this, sp, LauncherFontScale.offsetSp())
         setTextColor(color)
-        includeFontPadding = false
-        setLineSpacing(0f, 1.05f)
+        // CJK glyphs have taller ascent and descent: trimming the font padding makes them overflow their button.
+        val cjk = Locale.getDefault().language in setOf("ja", "zh", "ko")
+        includeFontPadding = !cjk
+        setLineSpacing(0f, if (cjk) 1f else 1.05f)
     }
 
     /** Cyberdeck mode keeps its cut corners here too, drawn in the one ink. */
