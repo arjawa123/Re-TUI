@@ -349,7 +349,7 @@ private class ClockPanel(kit: MonoKit, host: MonoPanelHost) : MonoPanel(kit, hos
             setPadding(dp(8), dp(4), dp(8), dp(6))
             // The time, then what is running or set, then the meters; the room left over sits above the meters.
             // The time takes most of the room; the meters show as many whole rows as fit in the rest.
-            addView(time, LinearLayout.LayoutParams(-1, 0, 3f))
+            addView(time, LinearLayout.LayoutParams(-1, 0, 2f))
             addView(timer)
             addView(alarm)
             addView(meters.apply {
@@ -357,7 +357,7 @@ private class ClockPanel(kit: MonoKit, host: MonoPanelHost) : MonoPanel(kit, hos
                     orientation = LinearLayout.VERTICAL
                     listOf(day, battery, disk, memory).forEach { addView(it.view, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(4) }) }
                 }, android.widget.FrameLayout.LayoutParams(-1, -2, Gravity.BOTTOM))
-            }, LinearLayout.LayoutParams(-1, 0, 2f))
+            }, LinearLayout.LayoutParams(-1, 0, 3f))
         }, LinearLayout.LayoutParams(-1, 0, 1f))
     }
 
@@ -366,7 +366,7 @@ private class ClockPanel(kit: MonoKit, host: MonoPanelHost) : MonoPanel(kit, hos
         first.measure(View.MeasureSpec.makeMeasureSpec(w, View.MeasureSpec.EXACTLY), View.MeasureSpec.makeMeasureSpec(0, View.MeasureSpec.UNSPECIFIED))
         val row = first.measuredHeight + dp(4)
         val shown = if (row <= 0) 4 else (h / row).coerceIn(0, 4)
-        val kept = listOf(battery, day, memory, disk).take(shown)
+        val kept = listOf(day, battery, memory, disk).take(shown)
         listOf(day, battery, disk, memory).forEach {
             val want = if (it in kept) View.VISIBLE else View.GONE
             if (it.view.visibility != want) it.view.visibility = want
