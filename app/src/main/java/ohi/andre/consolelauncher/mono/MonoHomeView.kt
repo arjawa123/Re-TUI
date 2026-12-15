@@ -179,6 +179,8 @@ class MonoHomeView(context: Context, private val source: Source) : FrameLayout(c
         visibility = GONE
     }
     private var keyboardShown = false
+    /** The panel grid's height with the keyboard away; while typing the grid keeps it and is clipped, not squashed. */
+    private var restPanelHeight = 0
     private val statusStrip = LinearLayout(context)
     private val answers = LinearLayout(context)
     private val commandLine = LinearLayout(context)
@@ -309,9 +311,9 @@ class MonoHomeView(context: Context, private val source: Source) : FrameLayout(c
         ViewCompat.setOnApplyWindowInsetsListener(this) { view, insets ->
             val bars = insets.getInsets(WindowInsetsCompat.Type.systemBars() or WindowInsetsCompat.Type.displayCutout())
             val ime = insets.getInsets(WindowInsetsCompat.Type.ime())
-            // The launcher window already shrinks above the keyboard (adjustResize), so the keyboard's height must not
-            // also be padded here: doing both squashed the panels flat. Only the system bars are padded.
-            windowInsets = intArrayOf(bars.left, bars.top, bars.right, bars.bottom)
+            // The keyboard lifts the command line, its suggestions and the app pop-ups; the panels keep their height.
+            // Padding by the keyboard is what lifts them, so it stays.
+            windowInsets = intArrayOf(bars.left, bars.top, bars.right, maxOf(bars.bottom, ime.bottom))
             applyInsetPadding()
             // Putting the keyboard away with nothing typed means done searching: close the suggestions too.
             val imeShown = ime.bottom > 0
@@ -775,7 +777,9 @@ class MonoHomeView(context: Context, private val source: Source) : FrameLayout(c
 
         override fun onMeasure(widthMeasureSpec: Int, heightMeasureSpec: Int) {
             val width = MeasureSpec.getSize(widthMeasureSpec)
-            val height = if (fill) MeasureSpec.getSize(heightMeasureSpec) else viewport.takeIf { it > 0 } ?: resources.displayMetrics.heightPixels / 2
+            val given = if (fill) MeasureSpec.getSize(heightMeasureSpec) else viewport.takeIf { it > 0 } ?: resources.displayMetrics.heightPixels / 2
+            if (fill && !keyboardShown) restPanelHeight = given
+            val height = if (fill && keyboardShown) maxOf(given, restPanelHeight) else given
             unit = (height + gap).toFloat() / (if (fill) maxOf(pageRows, rows) else pageRows)
             cell = (width + gap).toFloat() / MonoLayout.COLUMNS
             var bottom = if (rows > 0) slotTop() - gap else 0
