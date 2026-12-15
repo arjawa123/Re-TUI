@@ -1,0 +1,27 @@
+name: Build debug APK
+
+on:
+  push:
+    branches: [fix-mono-mode-shrink-vertical-on-keyboard]
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+
+      - name: Build fdroid debug APK
+        run: |
+          chmod +x gradlew
+          ./gradlew :app:assembleFdroidDebug
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: retui-debug-apk
+          path: app/build/outputs/apk/fdroid/debug/*.apk
