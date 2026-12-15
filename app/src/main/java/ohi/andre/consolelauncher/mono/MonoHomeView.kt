@@ -779,7 +779,7 @@ class MonoHomeView(context: Context, private val source: Source) : FrameLayout(c
             val width = MeasureSpec.getSize(widthMeasureSpec)
             val given = if (fill) MeasureSpec.getSize(heightMeasureSpec) else viewport.takeIf { it > 0 } ?: resources.displayMetrics.heightPixels / 2
             if (fill && !keyboardShown) restPanelHeight = given
-            val height = if (fill && keyboardShown && restPanelHeight > 0) restPanelHeight else given
+            val height = if (fill && keyboardShown) maxOf(given, restPanelHeight) else given
             unit = (height + gap).toFloat() / (if (fill) maxOf(pageRows, rows) else pageRows)
             cell = (width + gap).toFloat() / MonoLayout.COLUMNS
             var bottom = if (rows > 0) slotTop() - gap else 0
@@ -1110,7 +1110,7 @@ class MonoHomeView(context: Context, private val source: Source) : FrameLayout(c
 
     private fun showResults(show: Boolean) {
         resultsScroll.visibility = if (show) VISIBLE else GONE
-        bottomBar.visibility = if (show) GONE else VISIBLE
+        bottomBar.visibility = if (show) INVISIBLE else VISIBLE
         if (show) outputPanel.visibility = GONE
         if (show) lifted?.let { termEvents.drop(it) }
     }
