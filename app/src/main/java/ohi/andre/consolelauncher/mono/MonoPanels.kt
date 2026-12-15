@@ -340,7 +340,8 @@ private class ClockPanel(kit: MonoKit, host: MonoPanelHost) : MonoPanel(kit, hos
             // Too short for the time and the meters together: keep just the time.
             override fun onSizeChanged(w: Int, h: Int, oldw: Int, oldh: Int) {
                 super.onSizeChanged(w, h, oldw, oldh)
-                val short = h < dp(130)
+                // Only too short for the time alone: otherwise fitMeters decides how many meter rows fit.
+                val short = h < dp(56)
                 if (short != compact) { compact = short; post { tick(); meters.visibility = if (short) View.GONE else View.VISIBLE } }
             }
         }.apply {
