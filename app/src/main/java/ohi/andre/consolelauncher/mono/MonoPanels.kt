@@ -618,7 +618,6 @@ private class MediaPanel(kit: MonoKit, host: MonoPanelHost) : MonoPanel(kit, hos
         tv.visibility = if (on != null) View.VISIBLE else View.GONE
         disc.playing = on == null && music?.playing == true
         disc.idle = on != null || music == null
-        tv.color = host.state[COLOR_KEY] == "1"
         buttons.removeAllViews()
         when {
             on != null -> {
@@ -630,7 +629,6 @@ private class MediaPanel(kit: MonoKit, host: MonoPanelHost) : MonoPanel(kit, hos
                     on.name, on.group.ifBlank { context.getString(R.string.mono_media_tv) })
                 button("■", false) { resumeUrl = on.url; leftHome = false; tv.stop() }
                 button("⛶ " + context.getString(R.string.mono_media_full), true) { fullScreen(on) }
-                button(if (tv.color) "◐ INK" else "● COLOR", false) { host.state[COLOR_KEY] = if (tv.color) "0" else "1" }
                 button("≡", false) { openLibrary() }
             }
             music != null -> {
@@ -790,12 +788,13 @@ private class MediaPanel(kit: MonoKit, host: MonoPanelHost) : MonoPanel(kit, hos
         }, LinearLayout.LayoutParams(-1, -2))
     }
 
-    /** Library videos play in the panel like live TV; the full screen button opens them in colour. */
+    /** Library videos play full screen in colour; live TV in the panel gives way. */
     private fun openVideo(item: MediaLibrary.Item, startAt: Long) {
         resumeUrl = null
+        tv.stop()
         closeLibrary()
-        tv.play(Channels.Channel(item.name, item.uri, item.folder), startAt)
-        refresh()
+        kit.context.startActivity(Intent(kit.context, VideoPlayerActivity::class.java)
+            .putExtra(VideoActivity.EXTRA_URI, item.uri).putExtra(VideoActivity.EXTRA_START_AT, startAt))
     }
 
     private fun openChannels() {
@@ -924,8 +923,6 @@ private class MediaPanel(kit: MonoKit, host: MonoPanelHost) : MonoPanel(kit, hos
         /** The channel stopped because the home went away, rather than by the stop button. */
         var leftHome = false
         const val CONTINUE_ROWS = 5
-        /** The panel's picture style, kept for the session: "1" color, otherwise ink. */
-        const val COLOR_KEY = "media_color"
         const val HIDE_MS = 3_500L
         /** Eight frames a second: enough for the bars, calm for the record. */
         const val FRAME_MS = 125L
