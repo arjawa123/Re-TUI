@@ -41,6 +41,14 @@ internal class MonoTv(
     var failed = false
         private set
 
+    /** Color shows the picture as the video draws it; off, it is dithered in ink. */
+    var color = false
+        set(value) {
+            field = value
+            screen.visibility = if (value) GONE else VISIBLE
+            screen.update()
+        }
+
     val live get() = engine != null
     /** A real live stream rather than a video at a link; unknown until it starts, so false while tuning. */
     val liveStream get() = engine?.player?.isCurrentMediaItemLive == true
@@ -52,14 +60,14 @@ internal class MonoTv(
     }
 
     /** Plays [next] from where it was left, in the panel or full screen. */
-    fun play(next: Channels.Channel) {
+    fun play(next: Channels.Channel, startAt: Long = Channels.spot(next.url)) {
         stop()
         failed = false
         val created = PlaybackEngine(context, PlaybackEngine.Kind.VIDEO,
             onChanged = { post(onChanged) },
             onError = { post { failed = true; stop(); onChanged() } })
         created.player.setVideoTextureView(texture)
-        created.player.setMediaItem(MediaItem.Builder().setUri(next.url).setMediaId(next.url).build(), Channels.spot(next.url))
+        created.player.setMediaItem(MediaItem.Builder().setUri(next.url).setMediaId(next.url).build(), startAt)
         created.player.prepare()
         created.player.play()
         engine = created
@@ -130,7 +138,7 @@ internal class MonoTv(
         override fun onWindowVisibilityChanged(visibility: Int) { super.onWindowVisibilityChanged(visibility); update() }
 
         fun update() {
-            val should = live && isAttachedToWindow && windowVisibility == VISIBLE
+            val should = live && isAttachedToWindow && windowVisibility == VISIBLE && visibility == VISIBLE
             if (should == running) return
             running = should
             removeCallbacks(frame)
