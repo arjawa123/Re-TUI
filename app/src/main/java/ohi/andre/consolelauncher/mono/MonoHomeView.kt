@@ -1110,7 +1110,7 @@ class MonoHomeView(context: Context, private val source: Source) : FrameLayout(c
 
     private fun showResults(show: Boolean) {
         resultsScroll.visibility = if (show) VISIBLE else GONE
-        bottomBar.visibility = if (show) GONE else VISIBLE
+        bottomBar.visibility = if (show) INVISIBLE else VISIBLE
         if (show) outputPanel.visibility = GONE
         if (show) lifted?.let { termEvents.drop(it) }
     }
