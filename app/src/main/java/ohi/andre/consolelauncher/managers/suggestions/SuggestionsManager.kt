@@ -543,7 +543,7 @@ class SuggestionsManager(
         try {
             val l = input.length
             if (doubleSpaceFirstSuggestion && l > 0 && input.get(l - 1) == ' ') {
-                if (input.get(l - 2) == ' ') {
+                if (l > 1 && input.get(l - 2) == ' ') {
 //                    double space
                     if (lastFirst == null && suggestionsView.getChildCount() > 0) {
                         val s =
