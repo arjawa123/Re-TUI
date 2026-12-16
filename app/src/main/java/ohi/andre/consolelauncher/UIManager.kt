@@ -1408,8 +1408,15 @@ class UIManager(
 
     private fun persistentBottomChromeHeight(): Int {
         val inputHeight = persistentInputContainer?.measuredHeight ?: 0
-        val consoleHeight = if (unifiedStatusActive && unifiedBottomConsole?.visibility == View.VISIBLE) {
-            unifiedBottomConsole?.measuredHeight ?: 0
+        val console = unifiedBottomConsole
+        val consoleHeight = if (unifiedStatusActive && console?.visibility == View.VISIBLE) {
+            // Measure now: the module area's height may have just changed, and the cached measuredHeight is stale.
+            val width = console.measuredWidth
+            if (width > 0) {
+                console.measure(View.MeasureSpec.makeMeasureSpec(width, View.MeasureSpec.EXACTLY),
+                    View.MeasureSpec.makeMeasureSpec(0, View.MeasureSpec.UNSPECIFIED))
+            }
+            console.measuredHeight
         } else 0
         return inputHeight + consoleHeight
     }
