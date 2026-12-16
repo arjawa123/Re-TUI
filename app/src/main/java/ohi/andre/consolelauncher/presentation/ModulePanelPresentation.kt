@@ -96,10 +96,10 @@ internal object ModulePanelPresentation {
         root.setPadding(root.paddingLeft,root.paddingTop,root.paddingRight,Tuils.dpToPx(root.context,if(compact)6 else 12))
     }
     fun notificationMaxHeight(context:Context,rootHeight:Int,compact:Boolean):Int {
-        val fallback=Tuils.dpToPx(context,if(compact)92 else 180)
+        val fallback=Tuils.dpToPx(context,if(compact)92 else 120)
         if(rootHeight<=0) return fallback
-        val floor=Tuils.dpToPx(context,if(compact)58 else 96)
-        return minOf(fallback,maxOf(floor,Math.round(rootHeight * if(compact) 0.16f else 0.28f)))
+        val floor=Tuils.dpToPx(context,if(compact)58 else 72)
+        return minOf(fallback,maxOf(floor,Math.round(rootHeight * if(compact) 0.16f else 0.2f)))
     }
     fun limitNotifications(scroll:ScrollView,maximum:Int) = onceMeasured(scroll) { applyNotificationLimit(scroll,maximum) }
     fun applyNotificationLimit(scroll:ScrollView,maximum:Int) {
