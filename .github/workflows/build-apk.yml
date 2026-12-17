@@ -2,7 +2,7 @@ name: Build APK
 
 on:
   push:
-    branches: [retui-modified]
+    branches: [retui-modified, retui-v7-modified]
     tags: ['v*']
   workflow_dispatch:
 
