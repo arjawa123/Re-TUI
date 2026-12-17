@@ -45,7 +45,7 @@ object PresetManager {
     private const val WALLPAPER_ENTRY = "wallpaper"
     private const val MAX_WALLPAPER_BYTES = 15 * 1024 * 1024
     private val BUILT_IN_PRESETS =
-        arrayOf<String?>("blue", "red", "green", "pink", "bw", "cyberpunk")
+        arrayOf<String?>("blue", "red", "green", "pink", "bw", "cyberpunk", "eink-lite")
     private val REQUIRED_PRESET_XML_FILES = arrayOf<String>(
         XMLPrefsManager.XMLPrefsRoot.THEME.path,
         XMLPrefsManager.XMLPrefsRoot.SUGGESTIONS.path
@@ -1091,6 +1091,29 @@ object PresetManager {
                 suggestionColors.put(Suggestions.song_background_color, "#BC00FF")
 
                 suggestionColors.put(Suggestions.alias_text_color, "#000000")
+            }
+
+            "eink-lite" -> {
+                // E-ink paper with its ink; the accent is a warm grey, so the scheme stays monochrome.
+                background("E3E1DA")
+                colors.put(Theme.input_text_color, "#1E1E1C")
+                colors.put(Theme.output_text_color, "#1E1E1C")
+                colors.put(Theme.device_text_color, "#5A5A54")
+                colors.put(Theme.enter_icon_color, "#6B6B63")
+                colors.put(Theme.toolbar_icon_color, "#1E1E1C")
+                colors.put(Theme.time_text_color, "#1E1E1C")
+
+                suggestionColors.put(Suggestions.apps_background_color, "#1E1E1C")
+                suggestionColors.put(Suggestions.alias_background_color, "#6B6B63")
+                suggestionColors.put(Suggestions.cmd_background_color, "#3A3A36")
+                suggestionColors.put(Suggestions.file_background_color, "#8A8A82")
+                suggestionColors.put(Suggestions.song_background_color, "#B5B3AC")
+
+                suggestionColors.put(Suggestions.apps_text_color, "#E3E1DA")
+                suggestionColors.put(Suggestions.alias_text_color, "#E3E1DA")
+                suggestionColors.put(Suggestions.cmd_text_color, "#E3E1DA")
+                suggestionColors.put(Suggestions.file_text_color, "#1E1E1C")
+                suggestionColors.put(Suggestions.song_text_color, "#1E1E1C")
             }
 
             else -> return false

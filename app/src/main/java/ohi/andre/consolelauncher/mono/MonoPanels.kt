@@ -681,6 +681,17 @@ private class MediaPanel(kit: MonoKit, host: MonoPanelHost) : MonoPanel(kit, hos
                 button("≡ " + context.getString(R.string.mono_media_library), false) { openLibrary() }
             }
         }
+        evenButtons()
+    }
+
+    /** Equal-width buttons on one line and one height, so the controls sit level whatever their labels. */
+    private fun evenButtons() {
+        for (i in 0 until buttons.childCount) {
+            val child = buttons.getChildAt(i)
+            child.layoutParams = LinearLayout.LayoutParams(0, -2, 1f).apply { setMargins(dp(2), 0, dp(2), 0) }
+            (child as? TextView)?.apply { maxLines = 1; ellipsize = TextUtils.TruncateAt.END; minimumHeight = dp(34) }
+        }
+        buttons.gravity = Gravity.CENTER_VERTICAL
     }
 
     private fun show(tag: String, lit: Boolean, name: String, detail: String) {
