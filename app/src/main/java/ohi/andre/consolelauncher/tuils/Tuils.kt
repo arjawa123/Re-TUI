@@ -161,6 +161,19 @@ object Tuils {
         return globalTypeface
     }
 
+    /**
+     * The face settings screens draw in. Mono draws its own pixel font, which reads smaller than the face the user
+     * picked at the same size, so settings keep the user's face in every mode.
+     */
+    fun getSettingsTypeface(context: Context): Typeface? {
+        if (!ohi.andre.consolelauncher.managers.settings.MonoMode.active()) return getTypeface(context)
+        return runCatching {
+            val systemFont = ohi.andre.consolelauncher.managers.settings.LauncherSettings.raw(ohi.andre.consolelauncher.managers.xml.options.Ui.system_font)?.toBooleanStrictOrNull() ?: true
+            val configured = ohi.andre.consolelauncher.managers.settings.LauncherSettings.raw(ohi.andre.consolelauncher.managers.xml.options.Ui.font_file)
+            LauncherTypeface.load(context, folder, systemFont, configured).typeface
+        }.getOrNull() ?: getTypeface(context)
+    }
+
     internal fun resolveConfiguredFontFile(tui:File?,configuredFont:String?):File? =
         LauncherTypeface.resolveConfiguredFile(tui,configuredFont)
 

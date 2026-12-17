@@ -149,7 +149,13 @@ class MonoHomeView(context: Context, private val source: Source) : FrameLayout(c
     }
 
     /** The input line; the launcher wires its suggestions and commands to these. */
+    /** Set by the launcher: what the keyboard's Tab does on the command line (completes with the first suggestion). */
+    var onTab: (() -> Unit)? = null
+
     val input = ohi.andre.consolelauncher.tuils.OutlineEditText(context).apply {
+        setOnKeyListener { _, code, event ->
+            if (code == android.view.KeyEvent.KEYCODE_TAB && event.action == android.view.KeyEvent.ACTION_DOWN) { onTab?.invoke(); true } else false
+        }
         background = null
         isSingleLine = true
         includeFontPadding = false
@@ -377,6 +383,7 @@ class MonoHomeView(context: Context, private val source: Source) : FrameLayout(c
             bottomBar.addView(LinearLayout(context).apply {
                 orientation = LinearLayout.VERTICAL
                 gravity = Gravity.CENTER
+                setPadding(0, dp(5), 0, dp(5))
                 addView(kit.icon(icon), LinearLayout.LayoutParams(dp(16), dp(16)))
                 addView(kit.text(context.getString(label), MonoKit.SMALL_SP).apply { maxLines = 1 },
                     LinearLayout.LayoutParams(-2, -2).apply { topMargin = dp(3) })
@@ -476,7 +483,7 @@ class MonoHomeView(context: Context, private val source: Source) : FrameLayout(c
             panelsFrame.addView(answers, LayoutParams(-1, -1))
             column.addView(panelsFrame, LinearLayout.LayoutParams(-1, 0, 1f).apply { topMargin = dp(8) })
             column.addView(commandLine, LinearLayout.LayoutParams(-1, dp(42)).apply { topMargin = dp(8) })
-            column.addView(bottomBar, LinearLayout.LayoutParams(-1, dp(42)).apply { topMargin = dp(8) })
+            column.addView(bottomBar, LinearLayout.LayoutParams(-1, dp(50)).apply { topMargin = dp(8) })
         }
         /**
          * A phone held sideways: one frame, as in portrait, holding two sections side by side (see [SidewaysHost]).
@@ -490,7 +497,7 @@ class MonoHomeView(context: Context, private val source: Source) : FrameLayout(c
             val keys = LinearLayout(context).apply { orientation = LinearLayout.VERTICAL }
             keys.addView(leftSlot, LinearLayout.LayoutParams(-1, 0, 1f).apply { topMargin = dp(8) })
             // The soft keys match the command line's height.
-            keys.addView(bottomBar, LinearLayout.LayoutParams(-1, dp(42)).apply { topMargin = dp(8) })
+            keys.addView(bottomBar, LinearLayout.LayoutParams(-1, dp(50)).apply { topMargin = dp(8) })
             val line = LinearLayout(context).apply { orientation = LinearLayout.VERTICAL }
             line.addView(rightSlot, LinearLayout.LayoutParams(-1, 0, 1f).apply { topMargin = dp(8) })
             line.addView(commandLine, LinearLayout.LayoutParams(-1, dp(42)).apply { topMargin = dp(8) })
@@ -527,7 +534,7 @@ class MonoHomeView(context: Context, private val source: Source) : FrameLayout(c
                 pages.addView(statusRule, LinearLayout.LayoutParams(-1, kit.line))
                 panelsFrame.addView(panelArea, LayoutParams(-1, -1))
                 pages.addView(panelsFrame, LinearLayout.LayoutParams(-1, 0, 1f).apply { topMargin = dp(8) })
-                pages.addView(bottomBar, LinearLayout.LayoutParams(-1, dp(42)).apply { topMargin = dp(8) })
+                pages.addView(bottomBar, LinearLayout.LayoutParams(-1, dp(50)).apply { topMargin = dp(8) })
                 val inputs = columnOf(inputBezel)
                 inputs.addView(answers, LinearLayout.LayoutParams(-1, 0, 1f))
                 inputs.addView(commandLine, LinearLayout.LayoutParams(-1, dp(42)).apply { topMargin = dp(8) })

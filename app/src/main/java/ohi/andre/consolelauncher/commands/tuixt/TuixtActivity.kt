@@ -346,7 +346,15 @@ class TuixtActivity : ohi.andre.consolelauncher.localization.LocalizedActivity()
     override fun onResume() {
         super.onResume()
         applyFullscreen(this)
+        // Refilling the rows drops the scroll position; keep the row that was on screen.
+        val list = recyclerView
+        val layout = list?.layoutManager as? LinearLayoutManager
+        val first = layout?.findFirstVisibleItemPosition() ?: RecyclerView.NO_POSITION
+        val offset = layout?.findViewByPosition(first)?.top ?: 0
         adapter?.reloadSaved()
+        if (list != null && layout != null && first != RecyclerView.NO_POSITION) {
+            list.post { layout.scrollToPositionWithOffset(first, offset) }
+        }
     }
 
     override fun onWindowFocusChanged(hasFocus: Boolean) {

@@ -108,6 +108,7 @@ internal class MonoHomeMode(private val host: HomeModeHost) : HomeMode {
         }
         val terminal = TerminalManager(output, mono.input, mono.prefix, mono.submit, null, null, null, null, host.context, host.pack, run)
         terminal.setPlainWordsSearch(true)
+        mono.onTab = { chips.getChildAt(0)?.performClick() }
         suggestions = SuggestionsManager(chips, host.pack, terminal, mono.results, true).also { manager ->
             mono.input.addTextChangedListener(SuggestionTextWatcher(manager,
                 OnTextChanged { _, _ -> }))
