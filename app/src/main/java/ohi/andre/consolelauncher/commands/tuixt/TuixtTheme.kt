@@ -17,6 +17,7 @@ import android.widget.SeekBar
 import android.widget.TextView
 import ohi.andre.consolelauncher.managers.settings.AppearanceSettings
 import ohi.andre.consolelauncher.managers.settings.LauncherSettings
+import ohi.andre.consolelauncher.managers.settings.MonoMode
 import ohi.andre.consolelauncher.managers.settings.ThemeColorResolver
 import ohi.andre.consolelauncher.managers.xml.options.Theme
 import ohi.andre.consolelauncher.managers.xml.options.Ui
@@ -26,6 +27,9 @@ import ohi.andre.consolelauncher.tuils.frame.TerminalBorderRuntime
 import ohi.andre.consolelauncher.tuils.frame.FrameTarget
 import ohi.andre.consolelauncher.tuils.LauncherFontScale
 import ohi.andre.consolelauncher.tuils.Tuils
+
+/** Size factor for settings text under mono. Raise it if mono's settings still read small. */
+private const val MONO_SETTINGS_SCALE = 1.2f
 
 object TuixtTheme {
     internal fun color(role: Theme): Int = SettingsColorSafety.color(role, ThemeColorResolver::color)
@@ -92,9 +96,12 @@ object TuixtTheme {
     @JvmStatic
     fun styleHeader(context: Context, view: TextView) = styleHeader(context, view, false)
 
+    /** Mono's pixel face reads smaller than the others at the same size, so its settings text is set larger. */
+    private fun monoScale(): Float = if (MonoMode.active()) MONO_SETTINGS_SCALE else 1f
+
     /** The user's own font offset, without mono's boost, so settings read the same in every mode. */
     private fun headerSp(base: Float): Float = LauncherFontScale.scaledSp(base,
-        LauncherSettings.raw(Ui.font_size_offset)?.toIntOrNull()?.coerceIn(LauncherFontScale.MIN_OFFSET, LauncherFontScale.MAX_OFFSET) ?: 0)
+        LauncherSettings.raw(Ui.font_size_offset)?.toIntOrNull()?.coerceIn(LauncherFontScale.MIN_OFFSET, LauncherFontScale.MAX_OFFSET) ?: 0) * monoScale()
 
     internal fun stylePaneHeader(context: Context, view: TextView) {
         view.setTextColor(color(Theme.settings_header_text_color))
@@ -111,7 +118,7 @@ object TuixtTheme {
     private fun styleHeader(context: Context, view: TextView, dialog: Boolean) {
         view.setTextColor(color(if (dialog) Theme.dialog_header_text_color else Theme.settings_header_text_color))
         view.setTypeface(Tuils.getSettingsTypeface(context), Typeface.BOLD)
-        view.textSize = 15f
+        view.textSize = 15f * monoScale()
         view.gravity = Gravity.CENTER
         view.setPadding(dp(context, 12f), dp(context, 3f), dp(context, 12f), dp(context, 3f))
         view.background = framedRect(
@@ -133,7 +140,7 @@ object TuixtTheme {
             )
         )
         view.typeface = Tuils.getSettingsTypeface(context)
-        view.textSize = 14f
+        view.textSize = 14f * monoScale()
         view.gravity = Gravity.CENTER_VERTICAL
         view.setPadding(dp(context, 14f), dp(context, 12f), dp(context, 14f), dp(context, 12f))
         view.minHeight = dp(context, 48f)
@@ -166,7 +173,7 @@ object TuixtTheme {
             }
         }
         view.typeface = Tuils.getSettingsTypeface(context)
-        view.textSize = 14f
+        view.textSize = 14f * monoScale()
         view.setSingleLine(false)
         view.setPadding(dp(context, 10f), dp(context, 8f), dp(context, 10f), dp(context, 8f))
         view.background = framedRect(
@@ -387,7 +394,7 @@ object TuixtTheme {
         view.typeface = Tuils.getSettingsTypeface(context)
         view.isAllCaps = false
         view.text = buttonCase(view.text.toString())
-        view.textSize = 14f
+        view.textSize = 14f * monoScale()
         view.gravity = Gravity.CENTER
         view.setPadding(dp(context, 12f), dp(context, 6f), dp(context, 12f), dp(context, 6f))
         view.minHeight = dp(context, 40f); view.minimumHeight = dp(context, 40f)
