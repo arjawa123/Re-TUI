@@ -97,7 +97,10 @@ object TuixtTheme {
     fun styleHeader(context: Context, view: TextView) = styleHeader(context, view, false)
 
     /** Mono's pixel face reads smaller than the others at the same size, so its settings text is set larger. */
-    private fun monoScale(): Float = if (MonoMode.active()) MONO_SETTINGS_SCALE else 1f
+    internal fun monoScale(): Float = if (MonoMode.active()) MONO_SETTINGS_SCALE else 1f
+
+    /** A settings text size at its base value, enlarged under mono (the face stays pixel). */
+    internal fun settingsSp(base: Float): Float = base * monoScale()
 
     /** The user's own font offset, without mono's boost, so settings read the same in every mode. */
     private fun headerSp(base: Float): Float = LauncherFontScale.scaledSp(base,
@@ -105,7 +108,7 @@ object TuixtTheme {
 
     internal fun stylePaneHeader(context: Context, view: TextView) {
         view.setTextColor(color(Theme.settings_header_text_color))
-        view.typeface = Tuils.getSettingsTypeface(context)
+        view.typeface = Tuils.getTypeface(context)
         view.textSize = headerSp(12f)
         view.background = TerminalBorderRuntime.tabDrawable(context,
             color(Theme.settings_header_background_color), color(Theme.settings_header_border_color),
@@ -117,7 +120,7 @@ object TuixtTheme {
 
     private fun styleHeader(context: Context, view: TextView, dialog: Boolean) {
         view.setTextColor(color(if (dialog) Theme.dialog_header_text_color else Theme.settings_header_text_color))
-        view.setTypeface(Tuils.getSettingsTypeface(context), Typeface.BOLD)
+        view.setTypeface(Tuils.getTypeface(context), Typeface.BOLD)
         view.textSize = 15f * monoScale()
         view.gravity = Gravity.CENTER
         view.setPadding(dp(context, 12f), dp(context, 3f), dp(context, 12f), dp(context, 3f))
@@ -139,7 +142,7 @@ object TuixtTheme {
                 if (selected) Theme.list_selected_text_color else Theme.settings_row_text_color
             )
         )
-        view.typeface = Tuils.getSettingsTypeface(context)
+        view.typeface = Tuils.getTypeface(context)
         view.textSize = 14f * monoScale()
         view.gravity = Gravity.CENTER_VERTICAL
         view.setPadding(dp(context, 14f), dp(context, 12f), dp(context, 14f), dp(context, 12f))
@@ -172,7 +175,7 @@ object TuixtTheme {
                 view.textCursorDrawable = cursor
             }
         }
-        view.typeface = Tuils.getSettingsTypeface(context)
+        view.typeface = Tuils.getTypeface(context)
         view.textSize = 14f * monoScale()
         view.setSingleLine(false)
         view.setPadding(dp(context, 10f), dp(context, 8f), dp(context, 10f), dp(context, 8f))
@@ -391,7 +394,7 @@ object TuixtTheme {
 
     /** The settings page's button: regular weight, the words as written, tight padding. */
     private fun lightButton(context: Context, view: TextView) {
-        view.typeface = Tuils.getSettingsTypeface(context)
+        view.typeface = Tuils.getTypeface(context)
         view.isAllCaps = false
         view.text = buttonCase(view.text.toString())
         view.textSize = 14f * monoScale()

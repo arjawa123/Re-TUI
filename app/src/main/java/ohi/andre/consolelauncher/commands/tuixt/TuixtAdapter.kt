@@ -184,6 +184,7 @@ class TuixtAdapter(
             title.setGravity(Gravity.CENTER_VERTICAL)
             title.setPadding(dp(parent.context, 14f), dp(parent.context, 10f), dp(parent.context, 14f), dp(parent.context, 10f))
             title.setTypeface(Tuils.getTypeface(parent.context), Typeface.BOLD)
+            title.textSize = TuixtTheme.settingsSp(14f)
             title.setTextColor(rowAccentColor())
             title.setBackground(rect(parent.context, rowColor(), rowBorderColor(), 1.25f))
             return SectionHolder(title)
