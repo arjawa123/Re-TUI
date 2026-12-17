@@ -1,0 +1,108 @@
+name: Build APK
+
+on:
+  push:
+    branches: [retui-modified]
+    tags: ['v*']
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  debug:
+    if: github.ref_type == 'branch'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+
+      - name: Write signing config from secrets
+        env:
+          RETUI_KEYSTORE_BASE64: ${{ secrets.RETUI_KEYSTORE_BASE64 }}
+          RETUI_STORE_PASSWORD: ${{ secrets.RETUI_STORE_PASSWORD }}
+          RETUI_KEY_ALIAS: ${{ secrets.RETUI_KEY_ALIAS }}
+          RETUI_KEY_PASSWORD: ${{ secrets.RETUI_KEY_PASSWORD }}
+        run: |
+          if [ -z "$RETUI_KEYSTORE_BASE64" ]; then
+            echo "::warning::No signing secrets set; the APK will use the runner's debug key."
+            exit 0
+          fi
+          echo "$RETUI_KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/retui-release.jks"
+          {
+            echo "storeFile=$RUNNER_TEMP/retui-release.jks"
+            echo "storePassword=$RETUI_STORE_PASSWORD"
+            echo "keyAlias=$RETUI_KEY_ALIAS"
+            echo "keyPassword=$RETUI_KEY_PASSWORD"
+          } > local.properties
+
+      - name: Build fdroid debug APK
+        run: |
+          chmod +x gradlew
+          VERSION_CODE=$((808 + GITHUB_RUN_NUMBER))
+          ./gradlew :app:assembleFdroidDebug -PretuiVersionCode=$VERSION_CODE
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: retui-debug-apk
+          path: app/build/outputs/apk/fdroid/debug/*.apk
+
+  release:
+    if: github.ref_type == 'tag' || github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+
+      # A release must be signed with the real keystore, so this job fails instead of falling back to the debug key.
+      - name: Write signing config from secrets
+        env:
+          RETUI_KEYSTORE_BASE64: ${{ secrets.RETUI_KEYSTORE_BASE64 }}
+          RETUI_STORE_PASSWORD: ${{ secrets.RETUI_STORE_PASSWORD }}
+          RETUI_KEY_ALIAS: ${{ secrets.RETUI_KEY_ALIAS }}
+          RETUI_KEY_PASSWORD: ${{ secrets.RETUI_KEY_PASSWORD }}
+        run: |
+          if [ -z "$RETUI_KEYSTORE_BASE64" ] || [ -z "$RETUI_STORE_PASSWORD" ] || [ -z "$RETUI_KEY_ALIAS" ] || [ -z "$RETUI_KEY_PASSWORD" ]; then
+            echo "::error::Release needs RETUI_KEYSTORE_BASE64, RETUI_STORE_PASSWORD, RETUI_KEY_ALIAS and RETUI_KEY_PASSWORD secrets."
+            exit 1
+          fi
+          echo "$RETUI_KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/retui-release.jks"
+          {
+            echo "storeFile=$RUNNER_TEMP/retui-release.jks"
+            echo "storePassword=$RETUI_STORE_PASSWORD"
+            echo "keyAlias=$RETUI_KEY_ALIAS"
+            echo "keyPassword=$RETUI_KEY_PASSWORD"
+          } > local.properties
+
+      - name: Build fdroid release APK
+        run: |
+          chmod +x gradlew
+          VERSION_CODE=$((808 + GITHUB_RUN_NUMBER))
+          ./gradlew :app:assembleFdroidRelease -PretuiVersionCode=$VERSION_CODE
+
+      - name: Rename APK
+        run: |
+          SRC=$(ls app/build/outputs/apk/fdroid/release/*.apk | head -n 1)
+          NAME="Re-TUI-${GITHUB_REF_NAME:-manual}-${GITHUB_SHA::7}.apk"
+          cp "$SRC" "$NAME"
+          echo "APK_FILE=$NAME" >> "$GITHUB_ENV"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: retui-release-apk
+          path: ${{ env.APK_FILE }}
+
+      - name: Create GitHub release
+        if: github.ref_type == 'tag'
+        uses: softprops/action-gh-release@v2
+        with:
+          files: ${{ env.APK_FILE }}
+          generate_release_notes: true

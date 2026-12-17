@@ -191,6 +191,8 @@ class MonoHomeView(context: Context, private val source: Source) : FrameLayout(c
         visibility = GONE
     }
     private var keyboardShown = false
+    /** The panel grid's height with the keyboard away; while typing the grid keeps it and is clipped, not squashed. */
+    private var restPanelHeight = 0
     private val statusStrip = LinearLayout(context)
     private val answers = LinearLayout(context)
     private val commandLine = LinearLayout(context)
@@ -834,7 +836,9 @@ class MonoHomeView(context: Context, private val source: Source) : FrameLayout(c
 
         override fun onMeasure(widthMeasureSpec: Int, heightMeasureSpec: Int) {
             val width = MeasureSpec.getSize(widthMeasureSpec)
-            val height = if (fill) MeasureSpec.getSize(heightMeasureSpec) else viewport.takeIf { it > 0 } ?: resources.displayMetrics.heightPixels / 2
+            val given = if (fill) MeasureSpec.getSize(heightMeasureSpec) else viewport.takeIf { it > 0 } ?: resources.displayMetrics.heightPixels / 2
+            if (fill && !keyboardShown) restPanelHeight = given
+            val height = if (fill && keyboardShown) maxOf(given, restPanelHeight) else given
             unit = (height + gap).toFloat() / (if (fill) maxOf(pageRows, rows) else pageRows)
             cell = (width + gap).toFloat() / MonoLayout.COLUMNS
             var bottom = if (rows > 0) slotTop() - gap else 0
@@ -1282,7 +1286,7 @@ class MonoHomeView(context: Context, private val source: Source) : FrameLayout(c
 
     private fun showResults(show: Boolean) {
         resultsScroll.visibility = if (show) VISIBLE else GONE
-        bottomBar.visibility = if (show) GONE else VISIBLE
+        bottomBar.visibility = if (show) INVISIBLE else VISIBLE
         if (show) outputPanel.visibility = GONE
         if (show) lifted?.let { termEvents.drop(it) }
     }

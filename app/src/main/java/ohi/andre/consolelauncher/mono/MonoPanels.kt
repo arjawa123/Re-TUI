@@ -84,10 +84,14 @@ class MonoKit(
     fun text(value: CharSequence, sp: Float = BASE_SP, color: Int = ink) = TextView(context).apply {
         text = value
         typeface = face
-        LauncherFontScale.setBaseSize(this, textSp?.takeIf { sp <= BASE_SP } ?: sp, LauncherFontScale.offsetSp())
+        // CJK glyphs render larger than Latin at the same size, so they are set a step smaller. Their ascent and
+        // descent are taller too, so the font padding stays on for them, or they overflow their button.
+        val cjk = Locale.getDefault().language in setOf("ja", "zh", "ko")
+        val size = textSp?.takeIf { sp <= BASE_SP } ?: sp
+        LauncherFontScale.setBaseSize(this, if (cjk) size * CJK_SCALE else size, LauncherFontScale.offsetSp())
         setTextColor(color)
-        includeFontPadding = false
-        setLineSpacing(0f, 1.05f)
+        includeFontPadding = cjk
+        setLineSpacing(0f, if (cjk) 1f else 1.05f)
     }
 
     /** Cyberdeck mode keeps its cut corners here too, drawn in the one ink. */
@@ -245,6 +249,8 @@ class MonoKit(
         /** Mono's font_size_offset carries its own +3, so at the user's default offset this draws at 19sp. */
         const val BASE_SP = 16f
         const val SMALL_SP = 13f
+        /** Japanese, Chinese and Korean text is drawn at this share of the Latin size. */
+        const val CJK_SCALE = 0.85f
     }
 }
 
