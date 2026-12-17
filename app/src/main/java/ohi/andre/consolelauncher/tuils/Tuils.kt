@@ -162,16 +162,20 @@ object Tuils {
     }
 
     /**
-     * The face settings screens draw in. Mono draws its own pixel font, which reads smaller than the face the user
-     * picked at the same size, so settings keep the user's face in every mode.
+     * The face settings screens draw in: the same font the other modes draw in. Mono overrides the font settings
+     * for its own pixel face, so this reads the user's own values (not the override) and loads that face directly.
      */
+    private var settingsFace: Pair<String, Typeface>? = null
+
     fun getSettingsTypeface(context: Context): Typeface? {
         if (!ohi.andre.consolelauncher.managers.settings.MonoMode.active()) return getTypeface(context)
-        return runCatching {
-            val systemFont = ohi.andre.consolelauncher.managers.settings.LauncherSettings.raw(ohi.andre.consolelauncher.managers.xml.options.Ui.system_font)?.toBooleanStrictOrNull() ?: true
-            val configured = ohi.andre.consolelauncher.managers.settings.LauncherSettings.raw(ohi.andre.consolelauncher.managers.xml.options.Ui.font_file)
-            LauncherTypeface.load(context, folder, systemFont, configured).typeface
-        }.getOrNull() ?: getTypeface(context)
+        val settings = ohi.andre.consolelauncher.managers.settings.LauncherSettings
+        val systemFont = java.lang.Boolean.parseBoolean(settings.own(ohi.andre.consolelauncher.managers.xml.options.Ui.system_font))
+        val configured = settings.own(ohi.andre.consolelauncher.managers.xml.options.Ui.font_file)
+        val key = "$systemFont|$configured"
+        settingsFace?.takeIf { it.first == key }?.let { return it.second }
+        return runCatching { LauncherTypeface.load(context, folder, systemFont, configured).typeface }
+            .getOrNull()?.also { settingsFace = key to it } ?: getTypeface(context)
     }
 
     internal fun resolveConfiguredFontFile(tui:File?,configuredFont:String?):File? =
