@@ -208,7 +208,7 @@ internal object HomeEditPopup {
             minimumWidth = Tuils.dpToPx(context, 260)
         }
         fun text(s: CharSequence, color: Int = ink, bold: Boolean = false) = TextView(context).apply {
-            this.text = s; setTextColor(color); typeface = font; setTextSize(TypedValue.COMPLEX_UNIT_SP, 14f)
+            this.text = s; setTextColor(color); typeface = font; setTextSize(TypedValue.COMPLEX_UNIT_SP, ohi.andre.consolelauncher.commands.tuixt.TuixtTheme.settingsSp(14f))
             if (bold) paint.isFakeBoldText = true
         }
         fun button(s: CharSequence, description: CharSequence? = null, onTap: () -> Unit) = text(s, accent).apply {

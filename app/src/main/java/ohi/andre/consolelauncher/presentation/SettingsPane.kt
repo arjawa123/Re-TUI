@@ -248,7 +248,7 @@ internal object SettingsPane {
         body.addView(note(act, k, act.resources.getQuantityString(R.plurals.settings_page_found, hits.size, hits.size)))
         for (s in hits) {
             body.addView(k.text("~/" + SettingsMap.pathOf(s), k.dim).apply {
-                setTextSize(TypedValue.COMPLEX_UNIT_SP, 11f); setPadding(0, dp(act, 8), 0, 0)
+                setTextSize(TypedValue.COMPLEX_UNIT_SP, ohi.andre.consolelauncher.commands.tuixt.TuixtTheme.settingsSp(11f)); setPadding(0, dp(act, 8), 0, 0)
                 setOnClickListener { HomeEditMode.go(SettingsMap.pathOf(s), s.label()) }
             })
             body.addView(row(act, k, bg, s))
@@ -302,7 +302,7 @@ internal object SettingsPane {
             body.addView(k.text("# " + act.getString(R.string.settings_page_also, name), k.dim).apply { setPadding(0, dp(act, 14), 0, dp(act, 4)) })
             for (s in also) {
                 body.addView(k.text("~/" + SettingsMap.pathOf(s), k.dim).apply {
-                    setTextSize(TypedValue.COMPLEX_UNIT_SP, 11f); setPadding(0, dp(act, 6), 0, 0)
+                    setTextSize(TypedValue.COMPLEX_UNIT_SP, ohi.andre.consolelauncher.commands.tuixt.TuixtTheme.settingsSp(11f)); setPadding(0, dp(act, 6), 0, 0)
                     setOnClickListener { HomeEditMode.go(SettingsMap.pathOf(s), s.label()) }
                 })
                 body.addView(row(act, k, bg, s))
@@ -354,7 +354,7 @@ internal object SettingsPane {
                 contentDescription = act.getString(R.string.settings_page_card, card.name)
                 setOnClickListener { applyCard(act, part, card) }
             }
-            box.addView(reverse(k.text(" ${card.name} ", if (on) bg else k.dim, bold = on), on, k).apply { setTextSize(TypedValue.COMPLEX_UNIT_SP, 12f) })
+            box.addView(reverse(k.text(" ${card.name} ", if (on) bg else k.dim, bold = on), on, k).apply { setTextSize(TypedValue.COMPLEX_UNIT_SP, ohi.andre.consolelauncher.commands.tuixt.TuixtTheme.settingsSp(12f)) })
             box.addView(k.text(cardSample(card), k.ink).apply {
                 setPadding(0, dp(act, 4), 0, 0); maxLines = 3; maxWidth = dp(act, 220)
             })
@@ -434,7 +434,7 @@ internal object SettingsPane {
         if (kind == SettingControls.Kind.CLOCK) col.addView(k.text("  " + clockSample(value), k.ink))
         if (kind == SettingControls.Kind.CHOICE && SettingControls.CHOICES[name].orEmpty().size <= 4) col.addView(choices(act, k, bg, s))
         runCatching { s.info(act) }.getOrNull()?.takeIf { it.isNotBlank() }?.let { info ->
-            col.addView(k.text(info, k.dim).apply { setTextSize(TypedValue.COMPLEX_UNIT_SP, 12f); maxLines = if (isOpen) 8 else 2; ellipsize = TextUtils.TruncateAt.END })
+            col.addView(k.text(info, k.dim).apply { setTextSize(TypedValue.COMPLEX_UNIT_SP, ohi.andre.consolelauncher.commands.tuixt.TuixtTheme.settingsSp(12f)); maxLines = if (isOpen) 8 else 2; ellipsize = TextUtils.TruncateAt.END })
         }
         if (isOpen) col.addView(editor(act, k, bg, s, kind, value))
         return col
@@ -579,11 +579,11 @@ internal object SettingsPane {
                 background = k.box()
             }
             val pick = { name: String -> pickScene(act, name, current, running) }
-            box.addView(k.text(act.getString(R.string.settings_page_wall_recommended), k.dim).apply { setTextSize(TypedValue.COMPLEX_UNIT_SP, 12f) })
+            box.addView(k.text(act.getString(R.string.settings_page_wall_recommended), k.dim).apply { setTextSize(TypedValue.COMPLEX_UNIT_SP, ohi.andre.consolelauncher.commands.tuixt.TuixtTheme.settingsSp(12f)) })
             box.addView(menu(act, k, bg, scenes.RECOMMENDED, scene, framed = false, onPick = pick))
             val rest = scenes.ORDERED.drop(scenes.RECOMMENDED.size)
             box.addView(k.text(act.getString(R.string.settings_page_wall_all, scenes.ORDERED.size), k.dim).apply {
-                setTextSize(TypedValue.COMPLEX_UNIT_SP, 12f); setPadding(0, dp(act, 6), 0, 0)
+                setTextSize(TypedValue.COMPLEX_UNIT_SP, ohi.andre.consolelauncher.commands.tuixt.TuixtTheme.settingsSp(12f)); setPadding(0, dp(act, 6), 0, 0)
             })
             box.addView(menu(act, k, bg, rest, scene, framed = false, onPick = pick))
             body.addView(box, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply { topMargin = dp(act, 4) })
@@ -608,7 +608,7 @@ internal object SettingsPane {
         }
         if (isOpen) for (choice in choices) {
             val label = act.getString(choice.label).lowercase(java.util.Locale.getDefault())
-            body.addView(k.text(label, k.dim).apply { setTextSize(TypedValue.COMPLEX_UNIT_SP, 12f); setPadding(0, dp(act, 6), 0, 0) })
+            body.addView(k.text(label, k.dim).apply { setTextSize(TypedValue.COMPLEX_UNIT_SP, ohi.andre.consolelauncher.commands.tuixt.TuixtTheme.settingsSp(12f)); setPadding(0, dp(act, 6), 0, 0) })
             val value = choice.get(act)
             val flow = FlowLayout(act, dp(act, 6))
             for (option in choice.values) {
@@ -948,7 +948,7 @@ internal object SettingsPane {
     internal fun field(context: Context, k: HomeEditPopup.Kit, text: String, hint: String, onDone: (String) -> Unit): EditText = EditText(context).apply {
         setText(text); this.hint = hint
         setTextColor(k.ink); setHintTextColor(k.dim); typeface = k.font
-        setTextSize(TypedValue.COMPLEX_UNIT_SP, 14f)
+        setTextSize(TypedValue.COMPLEX_UNIT_SP, ohi.andre.consolelauncher.commands.tuixt.TuixtTheme.settingsSp(14f))
         isSingleLine = true; imeOptions = EditorInfo.IME_ACTION_DONE
         inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS
         background = k.box()
