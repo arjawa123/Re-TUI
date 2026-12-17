@@ -149,13 +149,7 @@ class MonoHomeView(context: Context, private val source: Source) : FrameLayout(c
     }
 
     /** The input line; the launcher wires its suggestions and commands to these. */
-    /** Set by the launcher: what the keyboard's Tab does on the command line (completes with the first suggestion). */
-    var onTab: (() -> Unit)? = null
-
     val input = ohi.andre.consolelauncher.tuils.OutlineEditText(context).apply {
-        setOnKeyListener { _, code, event ->
-            if (code == android.view.KeyEvent.KEYCODE_TAB && event.action == android.view.KeyEvent.ACTION_DOWN) { onTab?.invoke(); true } else false
-        }
         background = null
         isSingleLine = true
         includeFontPadding = false

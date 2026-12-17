@@ -101,8 +101,25 @@ class OutlineEditText : AppCompatEditText {
         return true
     }
 
+    // Right arrow and Tab both accept the shown completion. Keyboards send Tab either as a key or as a committed
+    // tab character, so both paths are handled.
     override fun onKeyDown(keyCode: Int, event: KeyEvent): Boolean =
-        keyCode == KeyEvent.KEYCODE_DPAD_RIGHT && event.hasNoModifiers() && acceptCompletion() || super.onKeyDown(keyCode, event)
+        (keyCode == KeyEvent.KEYCODE_DPAD_RIGHT || keyCode == KeyEvent.KEYCODE_TAB) && event.hasNoModifiers() && acceptCompletion()
+            || super.onKeyDown(keyCode, event)
+
+    override fun onCreateInputConnection(outAttrs: android.view.inputmethod.EditorInfo): android.view.inputmethod.InputConnection? {
+        val base = super.onCreateInputConnection(outAttrs) ?: return null
+        return object : android.view.inputmethod.InputConnectionWrapper(base, true) {
+            override fun commitText(text: CharSequence?, newCursorPosition: Int): Boolean {
+                if (text != null && text.contains('\t') && acceptCompletion()) return true
+                return super.commitText(text, newCursorPosition)
+            }
+            override fun sendKeyEvent(event: KeyEvent): Boolean {
+                if (event.action == KeyEvent.ACTION_DOWN && event.keyCode == KeyEvent.KEYCODE_TAB && acceptCompletion()) return true
+                return super.sendKeyEvent(event)
+            }
+        }
+    }
 
     override fun onTouchEvent(event: MotionEvent): Boolean {
         val taken = event.actionMasked == MotionEvent.ACTION_UP && event.eventTime - event.downTime < ViewConfiguration.getLongPressTimeout() &&
