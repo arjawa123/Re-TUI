@@ -62,11 +62,17 @@ object ExternalMusicControl {
     @JvmStatic
     fun open(context: Context): Boolean {
         val preferred = MusicSettings.preferredPackage()?.takeUnless { TextUtils.isEmpty(it) }
-        val pkg = preferred ?: pickController(context, null)?.packageName ?: return false
-        val launch = context.packageManager.getLaunchIntentForPackage(pkg) ?: return false
+        val pkg = preferred ?: pickController(context, null)?.packageName ?: return openAnyMusicApp(context)
+        val launch = context.packageManager.getLaunchIntentForPackage(pkg) ?: return openAnyMusicApp(context)
         context.startActivity(launch.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
         return true
     }
+
+    /** No chosen or playing app: any app that declares itself a music app. */
+    private fun openAnyMusicApp(context: Context): Boolean = runCatching {
+        context.startActivity(Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_APP_MUSIC).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+        true
+    }.getOrDefault(false)
 
     /** What another music app is playing; positions in ms, 0 when the app gives no length. */
     data class NowPlaying(val title: String?, val artist: String?, val position: Long, val duration: Long,

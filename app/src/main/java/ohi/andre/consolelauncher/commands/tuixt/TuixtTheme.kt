@@ -29,7 +29,7 @@ import ohi.andre.consolelauncher.tuils.LauncherFontScale
 import ohi.andre.consolelauncher.tuils.Tuils
 
 /** Size factor for settings text under mono. Raise it if mono's settings still read small. */
-private const val MONO_SETTINGS_SCALE = 1.3f
+private const val MONO_SETTINGS_SCALE = 1.4f
 
 object TuixtTheme {
     internal fun color(role: Theme): Int = SettingsColorSafety.color(role, ThemeColorResolver::color)
