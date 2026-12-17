@@ -16,12 +16,14 @@ import android.widget.EditText
 import android.widget.SeekBar
 import android.widget.TextView
 import ohi.andre.consolelauncher.managers.settings.AppearanceSettings
+import ohi.andre.consolelauncher.managers.settings.MonoMode
 import ohi.andre.consolelauncher.managers.settings.ThemeColorResolver
 import ohi.andre.consolelauncher.managers.xml.options.Theme
 import ohi.andre.consolelauncher.tuils.frame.CrtOverlayDrawable
 import ohi.andre.consolelauncher.tuils.frame.FrameManager
 import ohi.andre.consolelauncher.tuils.frame.TerminalBorderRuntime
 import ohi.andre.consolelauncher.tuils.frame.FrameTarget
+import ohi.andre.consolelauncher.tuils.LauncherFontScale
 import ohi.andre.consolelauncher.tuils.Tuils
 
 object TuixtTheme {
@@ -89,6 +91,12 @@ object TuixtTheme {
     @JvmStatic
     fun styleHeader(context: Context, view: TextView) = styleHeader(context, view, false)
 
+    /**
+     * Text size for these fixed-size settings rows. Mono's face is smaller than the default at the same size, so
+     * under mono the rows take the same font offset the rest of mono uses; other modes keep their sizes.
+     */
+    private fun rowSp(base: Float): Float = if (MonoMode.active()) LauncherFontScale.scaledSp(base) else base
+
     internal fun stylePaneHeader(context: Context, view: TextView) {
         view.setTextColor(color(Theme.settings_header_text_color))
         view.typeface = Tuils.getTypeface(context)
@@ -104,7 +112,7 @@ object TuixtTheme {
     private fun styleHeader(context: Context, view: TextView, dialog: Boolean) {
         view.setTextColor(color(if (dialog) Theme.dialog_header_text_color else Theme.settings_header_text_color))
         view.setTypeface(Tuils.getTypeface(context), Typeface.BOLD)
-        view.textSize = 15f
+        view.textSize = rowSp(15f)
         view.gravity = Gravity.CENTER
         view.setPadding(dp(context, 12f), dp(context, 3f), dp(context, 12f), dp(context, 3f))
         view.background = framedRect(
@@ -126,7 +134,7 @@ object TuixtTheme {
             )
         )
         view.typeface = Tuils.getTypeface(context)
-        view.textSize = 14f
+        view.textSize = rowSp(14f)
         view.gravity = Gravity.CENTER_VERTICAL
         view.setPadding(dp(context, 14f), dp(context, 12f), dp(context, 14f), dp(context, 12f))
         view.minHeight = dp(context, 48f)
@@ -159,7 +167,7 @@ object TuixtTheme {
             }
         }
         view.typeface = Tuils.getTypeface(context)
-        view.textSize = 14f
+        view.textSize = rowSp(14f)
         view.setSingleLine(false)
         view.setPadding(dp(context, 10f), dp(context, 8f), dp(context, 10f), dp(context, 8f))
         view.background = framedRect(
@@ -380,7 +388,7 @@ object TuixtTheme {
         view.typeface = Tuils.getTypeface(context)
         view.isAllCaps = false
         view.text = buttonCase(view.text.toString())
-        view.textSize = 14f
+        view.textSize = rowSp(14f)
         view.gravity = Gravity.CENTER
         view.setPadding(dp(context, 12f), dp(context, 6f), dp(context, 12f), dp(context, 6f))
         view.minHeight = dp(context, 40f); view.minimumHeight = dp(context, 40f)
