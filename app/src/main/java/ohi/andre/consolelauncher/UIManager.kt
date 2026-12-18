@@ -358,6 +358,9 @@ class UIManager(
     private var terminalOutputBorder: View? = null
     private var terminalTrayToggle: TextView? = null
     private var crtOverlayDrawable: CrtOverlayDrawable? = null
+    private val crtRoots = java.util.WeakHashMap<View, CrtRoot>()
+    private val crtTouchRoots = java.util.WeakHashMap<android.view.Window, View>()
+    private val crtTouchWrapped = java.util.WeakHashMap<android.view.Window, Boolean>()
     private var terminalTrayExpanded = false
     /** Set while the settings page shows the output pane: the tray stays open and nothing is saved. */
     private var trayHeldForPreview = false
@@ -4506,9 +4509,6 @@ class UIManager(
         var redraw: Runnable? = null
         var side = 0
     }
-    private val crtRoots = java.util.WeakHashMap<View, CrtRoot>()
-    private val crtTouchRoots = java.util.WeakHashMap<android.view.Window, View>()
-    private val crtTouchWrapped = java.util.WeakHashMap<android.view.Window, Boolean>()
     private var crtBarrel = 0f
 
     /** A CRT setting's strength, 10 to 100 percent. */
