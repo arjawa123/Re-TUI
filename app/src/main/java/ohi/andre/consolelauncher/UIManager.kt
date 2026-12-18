@@ -4604,12 +4604,11 @@ class UIManager(
     private fun installCrtShader(rootView: ViewGroup, state: CrtRoot) {
         if (android.os.Build.VERSION.SDK_INT < 33) return
         val settings = ohi.andre.consolelauncher.managers.settings.LauncherSettings
-        val ui = ohi.andre.consolelauncher.managers.xml.options.Ui
-        val barrel = settings.getBoolean(ui.enable_crt_barrel)
-        val glow = settings.getBoolean(ui.enable_crt_glow)
-        val fringe = settings.getBoolean(ui.enable_crt_fringe)
-        val animated = settings.getBoolean(ui.enable_crt_animation)
-        crtBarrel = if (barrel) 0.15f * crtStrength(ui.crt_barrel_strength) / 100f else 0f
+        val barrel = settings.getBoolean(ohi.andre.consolelauncher.managers.xml.options.Ui.enable_crt_barrel)
+        val glow = settings.getBoolean(ohi.andre.consolelauncher.managers.xml.options.Ui.enable_crt_glow)
+        val fringe = settings.getBoolean(ohi.andre.consolelauncher.managers.xml.options.Ui.enable_crt_fringe)
+        val animated = settings.getBoolean(ohi.andre.consolelauncher.managers.xml.options.Ui.enable_crt_animation)
+        crtBarrel = if (barrel) 0.15f * crtStrength(ohi.andre.consolelauncher.managers.xml.options.Ui.crt_barrel_strength) / 100f else 0f
         installBarrelTouch(rootView)
         applyCrtMargin(rootView, state)
         if (!barrel && !glow && !fringe && !animated) {
@@ -4618,12 +4617,12 @@ class UIManager(
         }
         val shader = android.graphics.RuntimeShader(CRT_SHADER)
         shader.setFloatUniform("barrel", crtBarrel)
-        shader.setFloatUniform("glow", if (glow) crtStrength(ui.crt_glow_strength) / 100f else 0f)
-        shader.setFloatUniform("fringe", if (fringe) 3f * crtStrength(ui.crt_fringe_strength) / 100f else 0f)
-        val motion = if (animated) crtStrength(ui.crt_animation_strength) / 100f else 0f
+        shader.setFloatUniform("glow", if (glow) crtStrength(ohi.andre.consolelauncher.managers.xml.options.Ui.crt_glow_strength) / 100f else 0f)
+        shader.setFloatUniform("fringe", if (fringe) 3f * crtStrength(ohi.andre.consolelauncher.managers.xml.options.Ui.crt_fringe_strength) / 100f else 0f)
+        val motion = if (animated) crtStrength(ohi.andre.consolelauncher.managers.xml.options.Ui.crt_animation_strength) / 100f else 0f
         shader.setFloatUniform("grain", motion)
         shader.setFloatUniform("flicker", motion)
-        shader.setFloatUniform("glitch", if (animated) crtStrength(ui.crt_glitch_strength) / 100f else 0f)
+        shader.setFloatUniform("glitch", if (animated) crtStrength(ohi.andre.consolelauncher.managers.xml.options.Ui.crt_glitch_strength) / 100f else 0f)
         val listener = View.OnLayoutChangeListener { v, _, _, _, _, _, _, _, _ ->
             shader.setFloatUniform("size", v.width.toFloat(), v.height.toFloat())
             shader.setFloatUniform("inset", CRT_FRAME_INSET_DP * v.resources.displayMetrics.density)
