@@ -8432,10 +8432,10 @@ half4 main(float2 coord) {
     float2 rel = coord - center;
     bool inside = abs(rel.x) <= extent.x && abs(rel.y) <= extent.y;
 
-    // Glitch: bands of rows tear sideways, and the bands flow down the screen at 8 px a frame.
-    float band = floor((coord.y - frame * 8.0) / 6.0);
+    // Glitch: bands of rows tear sideways. The bands flow down the screen at 40 px a second, continuously.
+    float band = floor((coord.y - time * 40.0) / 14.0);
     float jump = 0.0;
-    if (glitch > 0.0 && hash(float2(band, 1.0)) > 1.0 - glitch * 0.12) {
+    if (glitch > 0.0 && hash(float2(band, 1.0)) > 1.0 - glitch * 0.35) {
         jump = (hash(float2(band, 2.0)) - 0.5) * 60.0 * glitch;
     }
 

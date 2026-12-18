@@ -295,6 +295,7 @@ class MonoHomeView(context: Context, private val source: Source) : FrameLayout(c
             var fast = false
             var seen = false
             refreshStatus()
+            pollPanels()
             // Only what is on screen: a page swiped away waits, and catches up when it comes back (see Pager.go).
             panels.forEach { panel ->
                 if (!panel.view.isShown || !panel.view.getGlobalVisibleRect(tickRect)) return@forEach
@@ -744,6 +745,17 @@ class MonoHomeView(context: Context, private val source: Source) : FrameLayout(c
      * view: running two dozen scripts at once (and the Termux commands some start) stalls the home.
      */
     fun refresh() = refreshWhere { true }
+
+    /** Weather and alerts arrive with no signal to this home, so the panels that show them look again every two seconds. */
+    private fun pollPanels() {
+        val now = System.currentTimeMillis()
+        panels.forEach { panel ->
+            if (panel.polls && panel.view.isShown && now - panel.lastPoll >= 2000L) {
+                panel.lastPoll = now
+                panel.refresh()
+            }
+        }
+    }
 
     /**
      * The phone's data changed (a notification, the track playing). Lua widgets that don't read it are left alone:

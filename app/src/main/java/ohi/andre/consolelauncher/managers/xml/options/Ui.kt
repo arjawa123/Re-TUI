@@ -442,7 +442,7 @@ enum class Ui : XMLPrefsSave {
     },
     crt_animation_strength {
         override fun defaultValue(): String? {
-            return "100"
+            return "20"
         }
 
         override fun type(): String? {
@@ -455,7 +455,7 @@ enum class Ui : XMLPrefsSave {
     },
     crt_glitch_strength {
         override fun defaultValue(): String? {
-            return "100"
+            return "40"
         }
 
         override fun type(): String? {

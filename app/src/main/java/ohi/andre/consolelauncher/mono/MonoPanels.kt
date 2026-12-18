@@ -265,6 +265,9 @@ class MonoPanelHost(
 
 /** One panel of the mono home. The home builds it when shown and releases it when leaving; it never runs on its own. */
 abstract class MonoPanel(protected val kit: MonoKit, protected val host: MonoPanelHost) {
+    /** Panels whose data this home is not told about (weather, alerts) look again on a timer while on screen. */
+    open val polls: Boolean get() = false
+    var lastPoll = 0L
     abstract val view: View
 
     /** The chip heading the panel (the clock's date), which a host can join its own name pill to; null when none. */
@@ -339,6 +342,7 @@ abstract class MonoPanel(protected val kit: MonoKit, protected val host: MonoPan
 
 /** The dithered weather scene, square, with the weather in a corner. */
 private class ScenePanel(kit: MonoKit, host: MonoPanelHost) : MonoPanel(kit, host) {
+    override val polls: Boolean get() = true
     // On another home's see-through ground the scene is line work and the weather plain text, not white blocks.
     private val banner = MonoBanner(kit.context, kit.ink, kit.ground, outline = kit.hosted)
     private val weather = kit.text("", MonoKit.SMALL_SP, if (kit.hosted) kit.ink else kit.paper).apply {
@@ -1064,6 +1068,7 @@ private class NextPanel(kit: MonoKit, host: MonoPanelHost) : MonoPanel(kit, host
 
 /** The latest notifications; a tap opens one. */
 private class AlertsPanel(kit: MonoKit, host: MonoPanelHost) : MonoPanel(kit, host) {
+    override val polls: Boolean get() = true
     private val rows = LinearLayout(kit.context).apply { orientation = LinearLayout.VERTICAL }
     override val view: View = titled(kit.context.getString(R.string.mono_alerts_title)).let { (frame, body) ->
         body.addView(scrolling(rows), LinearLayout.LayoutParams(-1, 0, 1f))
