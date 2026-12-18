@@ -4509,6 +4509,7 @@ class UIManager(
         var animation: Runnable? = null
         var redraw: Runnable? = null
         var side = 0
+        var vert = 0
         /** True once the bend effect is on the root: touches are only remapped while the picture is bent. */
         var active = false
     }
@@ -4612,9 +4613,11 @@ class UIManager(
             crtPadVert = vert
             androidx.core.view.ViewCompat.requestApplyInsets(root)
         } else {
-            root.setPadding(maxOf(0, root.paddingLeft - state.side + side), root.paddingTop, maxOf(0, root.paddingRight - state.side + side), root.paddingBottom)
+            root.setPadding(maxOf(0, root.paddingLeft - state.side + side), maxOf(0, root.paddingTop - state.vert + vert),
+                maxOf(0, root.paddingRight - state.side + side), maxOf(0, root.paddingBottom - state.vert + vert))
         }
         state.side = side
+        state.vert = vert
     }
 
     private fun installCrtShader(rootView: ViewGroup, state: CrtRoot) {
