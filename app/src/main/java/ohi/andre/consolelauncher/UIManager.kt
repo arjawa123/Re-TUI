@@ -2060,7 +2060,9 @@ class UIManager(
         extraTopPx: Int = 0,
         extraHorizontalPx: Int = 0
     ) {
-        ohi.andre.consolelauncher.presentation.HomeLayoutPresentation.applySectionMargins(view,marginMm,metrics,extraBottomPx,extraTopPx,extraHorizontalPx)
+        // Sections sit beside the launcher root, not inside its padding, so the CRT margin is added to their own margins.
+        ohi.andre.consolelauncher.presentation.HomeLayoutPresentation.applySectionMargins(view, marginMm, metrics,
+            extraBottomPx + crtPadVert, extraTopPx + crtPadVert, extraHorizontalPx + crtPadSide)
     }
 
     private fun applyTerminalOverlayDisplayMargins(
@@ -4612,6 +4614,8 @@ class UIManager(
             crtPadSide = side
             crtPadVert = vert
             androidx.core.view.ViewCompat.requestApplyInsets(root)
+            // Sections take the margin too, so they are measured again when it changes.
+            applyDisplayMarginsForConfigurationOnMainThread()
         } else {
             root.setPadding(maxOf(0, root.paddingLeft - state.side + side), maxOf(0, root.paddingTop - state.vert + vert),
                 maxOf(0, root.paddingRight - state.side + side), maxOf(0, root.paddingBottom - state.vert + vert))
