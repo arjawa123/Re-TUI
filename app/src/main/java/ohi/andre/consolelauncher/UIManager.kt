@@ -4614,6 +4614,8 @@ class UIManager(
             val ticker = object : Runnable {
                 override fun run() {
                     shader.setFloatUniform("time", time)
+                    // A RenderEffect keeps the uniforms it was made with, so it is made again each frame to carry the new time.
+                    rootView.setRenderEffect(android.graphics.RenderEffect.createRuntimeShaderEffect(shader, "content"))
                     time = (time + 0.05f) % 600f
                     rootView.invalidate()
                     rootView.postDelayed(this, 50L) // 20 frames a second
