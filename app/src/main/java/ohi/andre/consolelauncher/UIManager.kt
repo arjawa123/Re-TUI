@@ -8353,7 +8353,7 @@ class UIManager(
 }
 
 /** Distance from the screen edge to the outer border lines, in dp: the bulge stays inside them. */
-private const val CRT_FRAME_INSET_DP = 12f
+private const val CRT_FRAME_INSET_DP = 2f
 
 private const val CRT_SHADER = """uniform shader content;
 uniform float2 size;

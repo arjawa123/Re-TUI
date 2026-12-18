@@ -336,6 +336,19 @@ enum class Ui : XMLPrefsSave {
             return R.string.setting_ui_show_status_network_description
         }
     },
+    crt_scanline_strength {
+        override fun defaultValue(): String? {
+            return "20"
+        }
+
+        override fun type(): String? {
+            return XMLPrefsSave.INTEGER
+        }
+
+        override fun infoRes(): Int {
+            return R.string.setting_ui_crt_scanline_strength_description
+        }
+    },
     enable_crt_barrel {
         override fun defaultValue(): String? {
             return "false"
@@ -347,45 +360,6 @@ enum class Ui : XMLPrefsSave {
 
         override fun infoRes(): Int {
             return R.string.setting_ui_enable_crt_barrel_description
-        }
-    },
-    enable_crt_glow {
-        override fun defaultValue(): String? {
-            return "false"
-        }
-
-        override fun type(): String? {
-            return XMLPrefsSave.BOOLEAN
-        }
-
-        override fun infoRes(): Int {
-            return R.string.setting_ui_enable_crt_glow_description
-        }
-    },
-    enable_crt_fringe {
-        override fun defaultValue(): String? {
-            return "false"
-        }
-
-        override fun type(): String? {
-            return XMLPrefsSave.BOOLEAN
-        }
-
-        override fun infoRes(): Int {
-            return R.string.setting_ui_enable_crt_fringe_description
-        }
-    },
-    enable_crt_animation {
-        override fun defaultValue(): String? {
-            return "false"
-        }
-
-        override fun type(): String? {
-            return XMLPrefsSave.BOOLEAN
-        }
-
-        override fun infoRes(): Int {
-            return R.string.setting_ui_enable_crt_animation_description
         }
     },
     crt_barrel_strength {
@@ -401,17 +375,17 @@ enum class Ui : XMLPrefsSave {
             return R.string.setting_ui_crt_barrel_strength_description
         }
     },
-    crt_scanline_strength {
+    enable_crt_glow {
         override fun defaultValue(): String? {
-            return "20"
+            return "false"
         }
 
         override fun type(): String? {
-            return XMLPrefsSave.INTEGER
+            return XMLPrefsSave.BOOLEAN
         }
 
         override fun infoRes(): Int {
-            return R.string.setting_ui_crt_scanline_strength_description
+            return R.string.setting_ui_enable_crt_glow_description
         }
     },
     crt_glow_strength {
@@ -427,6 +401,19 @@ enum class Ui : XMLPrefsSave {
             return R.string.setting_ui_crt_glow_strength_description
         }
     },
+    enable_crt_fringe {
+        override fun defaultValue(): String? {
+            return "false"
+        }
+
+        override fun type(): String? {
+            return XMLPrefsSave.BOOLEAN
+        }
+
+        override fun infoRes(): Int {
+            return R.string.setting_ui_enable_crt_fringe_description
+        }
+    },
     crt_fringe_strength {
         override fun defaultValue(): String? {
             return "60"
@@ -438,6 +425,19 @@ enum class Ui : XMLPrefsSave {
 
         override fun infoRes(): Int {
             return R.string.setting_ui_crt_fringe_strength_description
+        }
+    },
+    enable_crt_animation {
+        override fun defaultValue(): String? {
+            return "false"
+        }
+
+        override fun type(): String? {
+            return XMLPrefsSave.BOOLEAN
+        }
+
+        override fun infoRes(): Int {
+            return R.string.setting_ui_enable_crt_animation_description
         }
     },
     crt_animation_strength {
