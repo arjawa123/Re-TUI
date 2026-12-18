@@ -558,7 +558,7 @@ private class AppsPanel(kit: MonoKit, host: MonoPanelHost) : MonoPanel(kit, host
 private class MediaPanel(kit: MonoKit, host: MonoPanelHost) : MonoPanel(kit, host) {
     private val disc = Disc()
     private val tv = MonoTv(kit.context, kit.ink, kit.ground, kit::reducedMotion) { refresh() }.apply { visibility = View.GONE }
-    private val badge = kit.text("", MonoKit.SMALL_SP).apply { setPadding(dp(6), dp(1), dp(6), dp(1)) }
+    private val badge = kit.text("", MonoKit.SMALL_SP).apply { gravity = Gravity.CENTER; minHeight = dp(22); setPadding(dp(6), dp(2), dp(6), dp(2)) }
     private val label = kit.tab(kit.context.getString(R.string.mono_media_title), MonoKit.SMALL_SP).apply { setPadding(dp(8), dp(2), dp(8), dp(2)) }
     private val title = kit.text("").apply { maxLines = 1; ellipsize = TextUtils.TruncateAt.END }
     private val subtitle = kit.text("", MonoKit.SMALL_SP, kit.dim).apply { maxLines = 1; ellipsize = TextUtils.TruncateAt.END }

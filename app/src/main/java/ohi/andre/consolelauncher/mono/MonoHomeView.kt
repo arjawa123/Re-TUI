@@ -140,7 +140,6 @@ class MonoHomeView(context: Context, private val source: Source) : FrameLayout(c
     private val bottomBar = LinearLayout(context).apply { orientation = LinearLayout.HORIZONTAL; kit.boxOver(this); setPadding(kit.line, kit.line, kit.line, kit.line) }
     private val statusTime = kit.text("")
     private val statusSignal = NetGlyph()
-    private val traffic = ohi.andre.consolelauncher.tuils.TrafficRate()
     private val statusBattery = BatteryGlyph()
     private val chooser = FrameLayout(context).apply {
         visibility = GONE
@@ -341,7 +340,7 @@ class MonoHomeView(context: Context, private val source: Source) : FrameLayout(c
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
             addView(dots, LinearLayout.LayoutParams(0, -1, 1f))
-            addView(statusSignal, LinearLayout.LayoutParams(dp(46), dp(14)).apply { marginEnd = dp(10) })
+            addView(statusSignal, LinearLayout.LayoutParams(dp(35), dp(14)).apply { marginEnd = dp(10) })
             addView(statusTime, LinearLayout.LayoutParams(-2, -2).apply { marginEnd = dp(10) })
             addView(statusBattery, LinearLayout.LayoutParams(dp(26), dp(12)))
         }
@@ -551,27 +550,37 @@ class MonoHomeView(context: Context, private val source: Source) : FrameLayout(c
         val cm = context.getSystemService(Context.CONNECTIVITY_SERVICE) as? android.net.ConnectivityManager
         val caps = runCatching { cm?.activeNetwork?.let { cm.getNetworkCapabilities(it) } }.getOrNull()
         statusSignal.online = caps != null
-        statusSignal.wifi = caps?.hasTransport(android.net.NetworkCapabilities.TRANSPORT_WIFI) == true
-        statusSignal.bars = if (caps?.hasTransport(android.net.NetworkCapabilities.TRANSPORT_CELLULAR) == true) cellularBars() else 0
-        traffic.sample()
-        statusSignal.down = traffic.down
-        statusSignal.up = traffic.up
+        val wifiOn = caps?.hasTransport(android.net.NetworkCapabilities.TRANSPORT_WIFI) == true
+        statusSignal.wifi = wifiOn
+        statusSignal.wifiLevel = if (wifiOn) wifiLevel() else 0
+        statusSignal.bars = cellularBars()
         statusSignal.invalidate()
     }
 
-    /** Signal bars from the cellular level, 0 to 4. */
+    /** Signal bars from the live cellular level, 0 to 4. */
     private fun cellularBars(): Int = runCatching {
         if (android.os.Build.VERSION.SDK_INT < 28) 0
         else (context.getSystemService(Context.TELEPHONY_SERVICE) as android.telephony.TelephonyManager).signalStrength?.level ?: 0
     }.getOrDefault(0)
 
-    /** The network strip: four cell bars, a Wi-Fi mark on Wi-Fi, and an up and a down arrow lit while data moves. */
+    /** Wi-Fi level 0 to 3 from the live RSSI of the connection. */
+    @Suppress("DEPRECATION")
+    private fun wifiLevel(): Int = runCatching {
+        val rssi = (context.applicationContext.getSystemService(Context.WIFI_SERVICE) as android.net.wifi.WifiManager).connectionInfo.rssi
+        when {
+            rssi >= -60 -> 3
+            rssi >= -70 -> 2
+            rssi >= -80 -> 1
+            else -> 0
+        }
+    }.getOrDefault(0)
+
+    /** Four cell bars, then a gap, then the Wi-Fi mark: a dot and three arcs lit up to the Wi-Fi level. */
     private inner class NetGlyph : View(context) {
         var bars = 0
         var wifi = false
+        var wifiLevel = 0
         var online = false
-        var down = 0L
-        var up = 0L
         private val fill = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply { style = android.graphics.Paint.Style.FILL }
         private val stroke = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply { style = android.graphics.Paint.Style.STROKE }
         private val arc = android.graphics.RectF()
@@ -579,37 +588,20 @@ class MonoHomeView(context: Context, private val source: Source) : FrameLayout(c
         override fun onDraw(canvas: android.graphics.Canvas) {
             val u = height / 14f
             val base = height.toFloat()
-            val lit = if (online) ink else kit.dim
             for (i in 0 until 4) {
                 val left = i * 3f * u
                 fill.color = if (online && i < bars) ink else kit.dim
                 canvas.drawRect(left, base - (i + 1) * 3f * u, left + 2f * u, base, fill)
             }
-            val cx = 19f * u
-            stroke.color = lit
+            val cx = 24f * u
             stroke.strokeWidth = 1.5f * u
-            if (wifi) {
-                fill.color = lit
-                canvas.drawCircle(cx, base - 1.5f * u, 1.3f * u, fill)
-                for (r in listOf(4f, 7.5f, 11f)) {
-                    arc.set(cx - r * u, base - r * u, cx + r * u, base + r * u)
-                    canvas.drawArc(arc, 225f, 90f, false, stroke)
-                }
+            fill.color = if (wifi) ink else kit.dim
+            canvas.drawCircle(cx, base - 1.5f * u, 1.3f * u, fill)
+            for ((i, r) in listOf(4f, 7.5f, 11f).withIndex()) {
+                stroke.color = if (wifi && wifiLevel > i) ink else kit.dim
+                arc.set(cx - r * u, base - r * u, cx + r * u, base + r * u)
+                canvas.drawArc(arc, 225f, 90f, false, stroke)
             }
-            arrow(canvas, 31f * u, u, down = true, color = if (online && down > 0) ink else kit.dim)
-            arrow(canvas, 40f * u, u, down = false, color = if (online && up > 0) ink else kit.dim)
-        }
-
-        private fun arrow(canvas: android.graphics.Canvas, x: Float, u: Float, down: Boolean, color: Int) {
-            stroke.color = color
-            stroke.strokeWidth = 1.5f * u
-            val top = 2f * u
-            val tip = 12f * u
-            val head = if (down) tip else top
-            val wing = if (down) head - 4f * u else head + 4f * u
-            canvas.drawLine(x, top, x, tip, stroke)
-            canvas.drawLine(x - 4f * u, wing, x, head, stroke)
-            canvas.drawLine(x + 4f * u, wing, x, head, stroke)
         }
     }
 
