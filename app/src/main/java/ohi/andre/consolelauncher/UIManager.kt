@@ -359,8 +359,6 @@ class UIManager(
     private var terminalTrayToggle: TextView? = null
     private var crtOverlayDrawable: CrtOverlayDrawable? = null
     private val crtRoots = java.util.WeakHashMap<View, CrtRoot>()
-    private val crtTouchRoots = java.util.WeakHashMap<android.view.Window, View>()
-    private val crtTouchWrapped = java.util.WeakHashMap<android.view.Window, Boolean>()
     /** Extra root padding while the barrel is on; applyWindowInsets adds it so the insets never wipe it. */
     private var crtPadSide = 0
     private var crtPadVert = 0
@@ -4514,7 +4512,6 @@ class UIManager(
         /** True once the bend effect is on the root: touches are only remapped while the picture is bent. */
         var active = false
     }
-    private var crtBarrel = 0f
 
     /** A CRT setting's strength, 10 to 100 percent. */
     private fun crtStrength(setting: ohi.andre.consolelauncher.managers.xml.options.Ui): Int =
@@ -8524,3 +8521,8 @@ half4 main(float2 coord) {
 """
 
 private var crtEverywhere = false
+
+// Touch state is shared by every UIManager: a rebuilt home must not wrap the window again or read a stale amount.
+private val crtTouchRoots = java.util.WeakHashMap<android.view.Window, View>()
+private val crtTouchWrapped = java.util.WeakHashMap<android.view.Window, Boolean>()
+private var crtBarrel = 0f
