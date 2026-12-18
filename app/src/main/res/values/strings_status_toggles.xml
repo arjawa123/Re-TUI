@@ -3,4 +3,13 @@
     <string name="setting_ui_show_status_clock_description">Show the clock in the mono status strip.</string>
     <string name="setting_ui_show_status_battery_description">Show the battery in the mono status strip.</string>
     <string name="setting_ui_show_status_network_description">Show the signal and Wi-Fi in the mono status strip.</string>
+    <string name="setting_ui_enable_crt_barrel_description">Bulge the screen like a curved CRT tube.</string>
+    <string name="setting_ui_enable_crt_glow_description">Soften bright text with a glow.</string>
+    <string name="setting_ui_enable_crt_fringe_description">Split the red and blue channels for colour fringing.</string>
+    <string name="setting_ui_enable_crt_animation_description">Flicker and film grain, redrawn 20 times a second.</string>
+    <string name="setting_ui_crt_barrel_strength_description">Strength of this CRT effect, 10 to 100 percent.</string>
+    <string name="setting_ui_crt_scanline_strength_description">Strength of this CRT effect, 10 to 100 percent.</string>
+    <string name="setting_ui_crt_glow_strength_description">Strength of this CRT effect, 10 to 100 percent.</string>
+    <string name="setting_ui_crt_fringe_strength_description">Strength of this CRT effect, 10 to 100 percent.</string>
+    <string name="setting_ui_crt_animation_strength_description">Strength of this CRT effect, 10 to 100 percent.</string>
 </resources>

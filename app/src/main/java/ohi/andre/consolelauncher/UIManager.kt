@@ -4500,40 +4500,107 @@ class UIManager(
     private fun pixelInk() = ohi.andre.consolelauncher.wallpaper.pixel.PixelLook.themeInk()
 
     private var crtCurveListener: View.OnLayoutChangeListener? = null
+    private var crtTicker: Runnable? = null
 
     private fun installCrtOverlay(rootView: ViewGroup) {
         crtCurveListener?.let { rootView.removeOnLayoutChangeListener(it) }
         crtCurveListener = null
+        crtTicker?.let { rootView.removeCallbacks(it) }
+        crtTicker = null
         if (android.os.Build.VERSION.SDK_INT >= 33) rootView.setRenderEffect(null)
-        if (!AppearanceSettings.crtFilter()) {
-            return
+        if (AppearanceSettings.crtFilter()) {
+            val overlay = CrtOverlayDrawable(rootView.getContext())
+            overlay.setAccentColor(XMLPrefsManager.getColor(Theme.output_text_color))
+            overlay.setAlpha(crtStrength(ohi.andre.consolelauncher.managers.xml.options.Ui.crt_scanline_strength) * 255 / 100)
+            rootView.foreground = overlay
+            crtOverlayDrawable = overlay
         }
-        val overlay = CrtOverlayDrawable(rootView.getContext())
-        overlay.setAccentColor(XMLPrefsManager.getColor(Theme.output_text_color))
-        rootView.foreground = overlay
-        crtOverlayDrawable = overlay
-        installCrtCurve(rootView)
+        installCrtShader(rootView)
     }
 
-    /** The convex tube: the whole home is bulged outward, as a curved glass screen is. Android 13 and up. */
-    private fun installCrtCurve(rootView: ViewGroup) {
+    /** A CRT setting's strength, 10 to 100 percent. */
+    private fun crtStrength(setting: ohi.andre.consolelauncher.managers.xml.options.Ui): Int =
+        ohi.andre.consolelauncher.managers.settings.LauncherSettings.getInt(setting).coerceIn(10, 100)
+
+    /**
+     * The curved tube, glow, colour fringe, flicker and grain, in one pass over the home. Android 13 and up; below
+     * that only the scanline overlay applies. Samples that fall outside the screen are taken unbent, so no black
+     * gap shows at the edges.
+     */
+    private val CRT_SHADER = """
+        uniform shader content;
+        uniform float2 size;
+        uniform float barrel;
+        uniform float glow;
+        uniform float fringe;
+        uniform float grain;
+        uniform float flicker;
+        uniform float time;
+
+        float hash(float2 p) {
+            return fract(sin(dot(p, float2(12.9898, 78.233)) + time * 37.0) * 43758.5453);
+        }
+
+        half4 main(float2 coord) {
+            float2 uv = coord / size * 2.0 - 1.0;
+            float2 bulged = uv * (1.0 + barrel * dot(uv, uv));
+            float2 src = (bulged * 0.5 + 0.5) * size;
+            if (src.x < 0.0 || src.y < 0.0 || src.x > size.x || src.y > size.y) {
+                src = coord;
+            }
+            float2 o = float2(fringe, 0.0);
+            half3 col = half3(content.eval(src + o).r, content.eval(src).g, content.eval(src - o).b);
+            if (glow > 0.0) {
+                float g = 6.0;
+                half3 halo = content.eval(src + float2(g, 0.0)).rgb + content.eval(src - float2(g, 0.0)).rgb
+                    + content.eval(src + float2(0.0, g)).rgb + content.eval(src - float2(0.0, g)).rgb;
+                col += halo * 0.125 * glow;
+            }
+            float n = hash(coord) - 0.5;
+            col += half3(grain * n * 0.12);
+            col *= half3(1.0 + flicker * 0.04 * sin(time * 9.0));
+            return half4(col, 1.0);
+        }
+    """.trimIndent()
+
+    private fun installCrtShader(rootView: ViewGroup) {
         if (android.os.Build.VERSION.SDK_INT < 33) return
-        val shader = android.graphics.RuntimeShader(
-            "uniform shader content;\n"
-            + "uniform float2 size;\n"
-            + "half4 main(float2 coord) {\n"
-            + "    float2 uv = coord / size * 2.0 - 1.0;\n"
-            + "    float2 bulged = uv * (1.0 + 0.08 * dot(uv, uv));\n"
-            + "    float2 src = (bulged * 0.5 + 0.5) * size;\n"
-            + "    if (src.x < 0.0 || src.y < 0.0 || src.x > size.x || src.y > size.y) return half4(0.0, 0.0, 0.0, 1.0);\n"
-            + "    return content.eval(src);\n"
-            + "}\n")
+        val settings = ohi.andre.consolelauncher.managers.settings.LauncherSettings
+        val ui = ohi.andre.consolelauncher.managers.xml.options.Ui
+        val barrel = settings.getBoolean(ui.enable_crt_barrel)
+        val glow = settings.getBoolean(ui.enable_crt_glow)
+        val fringe = settings.getBoolean(ui.enable_crt_fringe)
+        val animated = settings.getBoolean(ui.enable_crt_animation)
+        if (!barrel && !glow && !fringe && !animated) {
+            rootView.setRenderEffect(null)
+            return
+        }
+        val shader = android.graphics.RuntimeShader(CRT_SHADER)
+        shader.setFloatUniform("barrel", if (barrel) 0.15f * crtStrength(ui.crt_barrel_strength) / 100f else 0f)
+        shader.setFloatUniform("glow", if (glow) crtStrength(ui.crt_glow_strength) / 100f else 0f)
+        shader.setFloatUniform("fringe", if (fringe) 3f * crtStrength(ui.crt_fringe_strength) / 100f else 0f)
+        val motion = if (animated) crtStrength(ui.crt_animation_strength) / 100f else 0f
+        shader.setFloatUniform("grain", motion)
+        shader.setFloatUniform("flicker", motion)
         val listener = View.OnLayoutChangeListener { v, _, _, _, _, _, _, _, _ ->
             shader.setFloatUniform("size", v.width.toFloat(), v.height.toFloat())
             v.setRenderEffect(android.graphics.RenderEffect.createRuntimeShaderEffect(shader, "content"))
         }
         crtCurveListener = listener
         rootView.addOnLayoutChangeListener(listener)
+        if (animated) {
+            var time = 0f
+            val ticker = object : Runnable {
+                override fun run() {
+                    shader.setFloatUniform("time", time)
+                    time += 0.05f
+                    rootView.invalidate()
+                    rootView.postDelayed(this, 50L) // 20 frames a second
+                }
+            }
+            crtTicker = ticker
+            rootView.post(ticker)
+        }
     }
 
     private fun styleTermuxConsole() {

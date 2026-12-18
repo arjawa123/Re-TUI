@@ -598,13 +598,16 @@ class MonoHomeView(context: Context, private val source: Source) : FrameLayout(c
                 canvas.drawRect(left, base - (i + 1) * 3f * u, left + 2f * u, base, fill)
             }
             val cx = 24f * u
-            stroke.strokeWidth = 1.5f * u
-            fill.color = if (wifi) ink else kit.dim
-            canvas.drawCircle(cx, base - 1.5f * u, 1.3f * u, fill)
-            for ((i, r) in listOf(4f, 7.5f, 11f).withIndex()) {
-                stroke.color = if (wifi && wifiLevel > i) ink else kit.dim
-                arc.set(cx - r * u, base - r * u, cx + r * u, base + r * u)
-                canvas.drawArc(arc, 225f, 90f, false, stroke)
+            // Wi-Fi is drawn only while Wi-Fi is on.
+            if (wifi) {
+                stroke.strokeWidth = 1.5f * u
+                fill.color = ink
+                canvas.drawCircle(cx, base - 1.5f * u, 1.3f * u, fill)
+                for ((i, r) in listOf(4f, 7.5f, 11f).withIndex()) {
+                    stroke.color = if (wifiLevel > i) ink else kit.dim
+                    arc.set(cx - r * u, base - r * u, cx + r * u, base + r * u)
+                    canvas.drawArc(arc, 225f, 90f, false, stroke)
+                }
             }
         }
     }

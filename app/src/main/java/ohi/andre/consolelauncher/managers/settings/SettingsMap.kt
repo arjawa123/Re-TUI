@@ -163,7 +163,7 @@ object SettingsMap {
      * section holds everything that changes it (as the old per-mode settings lists did).
      */
     private val ALSO: Map<String, List<String>> = mapOf(
-        "home/mono" to listOf("launcher_mode", "enable_crt_filter", "enable_crt_vignette", "show_status_clock", "show_status_battery", "show_status_network", "show_weather", "weather_location",
+        "home/mono" to listOf("launcher_mode", "enable_crt_filter", "enable_crt_vignette", "enable_crt_barrel", "enable_crt_glow", "enable_crt_fringe", "enable_crt_animation", "crt_barrel_strength", "crt_scanline_strength", "crt_glow_strength", "crt_fringe_strength", "crt_animation_strength", "show_status_clock", "show_status_battery", "show_status_network", "show_weather", "weather_location",
             "weather_temperature_measure", "weather_update_time"),
         "home/dot" to listOf("launcher_mode", "weather_location", "weather_temperature_measure", "weather_update_time",
             "swipe_up_apps_drawer", "swipe_down_notifications"),
