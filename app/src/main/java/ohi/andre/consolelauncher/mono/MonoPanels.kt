@@ -97,6 +97,26 @@ class MonoKit(
     /** Cyberdeck mode keeps its cut corners here too, drawn in the one ink. */
     val cyberdeck: Boolean = AppearanceSettings.cyberdeckMode()
 
+    /**
+     * Centres a label by the height of its lowercase letters rather than by the font's ascent and descent, which sit
+     * the glyphs low for words like "play". The extra space goes into the padding, so the background is not moved.
+     */
+    fun centerLabel(view: TextView) {
+        val baseTop = view.paddingTop
+        val baseBottom = view.paddingBottom
+        view.addOnLayoutChangeListener { v, _, _, _, _, _, _, _, _ ->
+            val t = v as TextView
+            val fm = t.paint.fontMetrics
+            val bounds = android.graphics.Rect()
+            t.paint.getTextBounds("x", 0, 1, bounds)
+            val shift = (fm.ascent + fm.descent) / 2f + (-bounds.top) / 2f
+            val extra = (2f * shift).roundToInt()
+            val top = baseTop + max(0, extra)
+            val bottom = baseBottom + max(0, -extra)
+            if (t.paddingTop != top || t.paddingBottom != bottom) t.setPadding(t.paddingLeft, top, t.paddingRight, bottom)
+        }
+    }
+
     fun box(fill: Int = paper): android.graphics.drawable.Drawable = chrome?.border?.invoke(fill) ?: if (cyberdeck)
         TerminalBorderDrawable(fill, ink, line, 0f, false, 0f, 0f, cyberdeck = true, cyberdeckNotch = false)
         else GradientDrawable().apply { setColor(fill); setStroke(line, ink) }
@@ -562,7 +582,7 @@ private class AppsPanel(kit: MonoKit, host: MonoPanelHost) : MonoPanel(kit, host
 private class MediaPanel(kit: MonoKit, host: MonoPanelHost) : MonoPanel(kit, host) {
     private val disc = Disc()
     private val tv = MonoTv(kit.context, kit.ink, kit.ground, kit::reducedMotion) { refresh() }.apply { visibility = View.GONE }
-    private val badge = kit.text("", MonoKit.SMALL_SP).apply { gravity = Gravity.CENTER; includeFontPadding = false; minHeight = dp(22); setPadding(dp(6), dp(2), dp(6), dp(2)) }
+    private val badge = kit.text("", MonoKit.SMALL_SP).apply { gravity = Gravity.CENTER; includeFontPadding = false; minHeight = dp(22); setPadding(dp(6), dp(2), dp(6), dp(2)); kit.centerLabel(this) }
     private val label = kit.tab(kit.context.getString(R.string.mono_media_title), MonoKit.SMALL_SP).apply { setPadding(dp(8), dp(2), dp(8), dp(2)) }
     private val title = kit.text("").apply { maxLines = 1; ellipsize = TextUtils.TruncateAt.END }
     private val subtitle = kit.text("", MonoKit.SMALL_SP, kit.dim).apply { maxLines = 1; ellipsize = TextUtils.TruncateAt.END }
@@ -843,6 +863,7 @@ private class MediaPanel(kit: MonoKit, host: MonoPanelHost) : MonoPanel(kit, hos
         buttons.addView(kit.text(label).apply {
             gravity = Gravity.CENTER
             setPadding(dp(10), dp(4), dp(10), dp(4))
+            kit.centerLabel(this)
             kit.pressable(this, framed = true)
             if (primary) {
                 background = StateListDrawable().apply {

@@ -4181,9 +4181,10 @@ class UIManager(
             }
         })
 
-        for (id in intArrayOf(R.id.termux_overlay, R.id.file_overlay, R.id.apps_drawer_root)) {
+        for (id in intArrayOf(R.id.termux_overlay, R.id.file_overlay)) {
             rootView.findViewById<ViewGroup>(id)?.let { ohi.andre.consolelauncher.help.PanelBackdrop.installEmbedded(it) }
         }
+        rootView.findViewById<ViewGroup>(R.id.apps_drawer_root)?.let { ohi.andre.consolelauncher.help.PanelBackdrop.installEmbedded(it, wholeWindow = true) }
 
         appDrawerPaneManager = AppDrawerPaneManager(
             mContext!!,

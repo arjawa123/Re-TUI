@@ -52,7 +52,21 @@ internal object PanelBackdrop {
         if (host.isAttachedToWindow) attach()
     }
 
-    fun installEmbedded(host: ViewGroup) {
+    fun installEmbedded(host: ViewGroup, wholeWindow: Boolean = false) {
+        // The wallpaper is drawn by the window, not by any child view, so a child's blur cannot reach it. With
+        // wholeWindow the launcher window itself blurs what is behind it, as the widget drawer's window does.
+        val window = if (wholeWindow) activityOf(host.context)?.window else null
+        fun setWindowBlur(on: Boolean) {
+            val w = window ?: return
+            if (Build.VERSION.SDK_INT < 31) return
+            if (on) {
+                w.addFlags(WindowManager.LayoutParams.FLAG_BLUR_BEHIND)
+                w.attributes = w.attributes.apply { blurBehindRadius = (18 * host.resources.displayMetrics.density).toInt() }
+            } else {
+                w.clearFlags(WindowManager.LayoutParams.FLAG_BLUR_BEHIND)
+                w.attributes = w.attributes.apply { blurBehindRadius = 0 }
+            }
+        }
         val scrim = View(host.context).apply {
             setBackgroundColor(0x33000000)
             importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
@@ -64,12 +78,14 @@ internal object PanelBackdrop {
         fun clear() {
             if (Build.VERSION.SDK_INT >= 31) blurred.forEach { release(it) }
             blurred.clear()
+            setWindowBlur(false)
             active = false
         }
         val observer = ViewTreeObserver.OnPreDrawListener {
             if (host.isShown != active) {
                 if (!host.isShown) clear() else {
                     active = true
+                    setWindowBlur(true)
                     if (Build.VERSION.SDK_INT >= 31) {
                         var branch: View = host
                         var parent = branch.parent as? ViewGroup
@@ -95,6 +111,12 @@ internal object PanelBackdrop {
             }
         })
         if (host.isAttachedToWindow) host.viewTreeObserver.addOnPreDrawListener(observer)
+    }
+
+    private fun activityOf(context: Context): Activity? {
+        var c: Context = context
+        while (c is ContextWrapper && c !is Activity) c = c.baseContext
+        return c as? Activity
     }
 
     private val owners = java.util.WeakHashMap<View, Int>()
