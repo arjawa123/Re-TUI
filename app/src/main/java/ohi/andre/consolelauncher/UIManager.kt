@@ -4521,9 +4521,9 @@ class UIManager(
         ohi.andre.consolelauncher.managers.settings.LauncherSettings.getInt(setting).coerceIn(10, 100)
 
     /** The CRT on another window's root as well: every screen gets it except the launcher's own settings. */
-    fun applyCrtTo(root: ViewGroup) = installCrtOverlay(root)
+    fun applyCrtTo(root: ViewGroup, window: android.view.Window? = null) = installCrtOverlay(root, window)
 
-    private fun installCrtOverlay(rootView: ViewGroup) {
+    private fun installCrtOverlay(rootView: ViewGroup, window: android.view.Window? = null) {
         registerCrtEverywhere(rootView.context)
         val state = crtRoots.getOrPut(rootView) { CrtRoot() }
         state.layout?.let { rootView.removeOnLayoutChangeListener(it) }
@@ -4543,7 +4543,7 @@ class UIManager(
         } else if (rootView.foreground is CrtOverlayDrawable) {
             rootView.foreground = null
         }
-        installCrtShader(rootView, state)
+        installCrtShader(rootView, state, window)
     }
 
     private fun registerCrtEverywhere(context: android.content.Context) {
@@ -4569,8 +4569,8 @@ class UIManager(
      * Touches follow the picture: the bulge shows a point at a screen position that is drawn from a layout point, so
      * each touch is moved to that layout point before it reaches the views. One wrap per window; it reads the live root.
      */
-    private fun installBarrelTouch(rootView: View) {
-        val window = (rootView.context as? android.app.Activity)?.window ?: return
+    private fun installBarrelTouch(rootView: View, explicit: android.view.Window?) {
+        val window = explicit ?: (rootView.context as? android.app.Activity)?.window ?: return
         crtTouchRoots[window] = rootView
         if (crtTouchWrapped.containsKey(window)) return
         val original = window.callback ?: return
@@ -4624,7 +4624,7 @@ class UIManager(
         state.vert = vert
     }
 
-    private fun installCrtShader(rootView: ViewGroup, state: CrtRoot) {
+    private fun installCrtShader(rootView: ViewGroup, state: CrtRoot, window: android.view.Window? = null) {
         if (android.os.Build.VERSION.SDK_INT < 33) return
         val settings = ohi.andre.consolelauncher.managers.settings.LauncherSettings
         val barrel = settings.getBoolean(ohi.andre.consolelauncher.managers.xml.options.Ui.enable_crt_barrel)
@@ -4632,7 +4632,7 @@ class UIManager(
         val fringe = settings.getBoolean(ohi.andre.consolelauncher.managers.xml.options.Ui.enable_crt_fringe)
         val animated = settings.getBoolean(ohi.andre.consolelauncher.managers.xml.options.Ui.enable_crt_animation)
         crtBarrel = if (barrel) 0.15f * crtStrength(ohi.andre.consolelauncher.managers.xml.options.Ui.crt_barrel_strength) / 100f else 0f
-        installBarrelTouch(rootView)
+        installBarrelTouch(rootView, window)
         applyCrtMargin(rootView, state)
         if (!barrel && !glow && !fringe && !animated) {
             rootView.setRenderEffect(null)

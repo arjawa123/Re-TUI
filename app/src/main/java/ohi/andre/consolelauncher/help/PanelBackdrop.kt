@@ -76,10 +76,8 @@ internal object PanelBackdrop {
                         while (parent != null) {
                             for (index in 0 until parent.indexOfChild(branch)) {
                                 val sibling = parent.getChildAt(index)
-                                val panelBounds = android.graphics.Rect()
-                                val siblingBounds = android.graphics.Rect()
-                                if (sibling.getGlobalVisibleRect(siblingBounds) && host.getGlobalVisibleRect(panelBounds) &&
-                                    android.graphics.Rect.intersects(panelBounds, siblingBounds)) { acquire(sibling); blurred.add(sibling) }
+                                // The whole background behind the panel blurs, so the blur fills the screen.
+                                if (sibling.getGlobalVisibleRect(android.graphics.Rect())) { acquire(sibling); blurred.add(sibling) }
                             }
                             branch = parent
                             parent = branch.parent as? ViewGroup

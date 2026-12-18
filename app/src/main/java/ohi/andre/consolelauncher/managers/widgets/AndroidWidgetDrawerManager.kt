@@ -195,6 +195,7 @@ class AndroidWidgetDrawerManager(
         })
         paneDialog = dialog
         dialog.setContentView(host)
+        (activity as? LauncherActivity)?.uiManager?.applyCrtTo(host, dialog.window)
         dialog.setOnDismissListener {
             if (paneDialog === dialog) { paneDialog = null; hide() }
             (root.parent as? ViewGroup)?.removeView(root)
