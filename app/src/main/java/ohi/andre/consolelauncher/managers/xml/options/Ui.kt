@@ -297,6 +297,45 @@ enum class Ui : XMLPrefsSave {
             return R.string.setting_ui_auto_color_pick_description
         }
     },
+    show_status_clock {
+        override fun defaultValue(): String? {
+            return "true"
+        }
+
+        override fun type(): String? {
+            return XMLPrefsSave.BOOLEAN
+        }
+
+        override fun infoRes(): Int {
+            return R.string.setting_ui_show_status_clock_description
+        }
+    },
+    show_status_battery {
+        override fun defaultValue(): String? {
+            return "true"
+        }
+
+        override fun type(): String? {
+            return XMLPrefsSave.BOOLEAN
+        }
+
+        override fun infoRes(): Int {
+            return R.string.setting_ui_show_status_battery_description
+        }
+    },
+    show_status_network {
+        override fun defaultValue(): String? {
+            return "true"
+        }
+
+        override fun type(): String? {
+            return XMLPrefsSave.BOOLEAN
+        }
+
+        override fun infoRes(): Int {
+            return R.string.setting_ui_show_status_network_description
+        }
+    },
     enable_crt_vignette {
         override fun defaultValue(): String? {
             return "true"

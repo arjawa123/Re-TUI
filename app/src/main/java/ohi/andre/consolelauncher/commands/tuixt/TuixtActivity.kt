@@ -343,8 +343,14 @@ class TuixtActivity : ohi.andre.consolelauncher.localization.LocalizedActivity()
         if (savedInstanceState == null && adapter != null) intent.getStringExtra(FOCUS)?.let { searchBox.setText(it) }
     }
 
+    override fun onPause() {
+        super.onPause()
+        ohi.andre.consolelauncher.managers.settings.SettingsRefreshCoordinator.setEditing(this, false)
+    }
+
     override fun onResume() {
         super.onResume()
+        ohi.andre.consolelauncher.managers.settings.SettingsRefreshCoordinator.setEditing(this, true)
         applyFullscreen(this)
         // Refilling the rows drops the scroll position; keep the row that was on screen.
         val list = recyclerView

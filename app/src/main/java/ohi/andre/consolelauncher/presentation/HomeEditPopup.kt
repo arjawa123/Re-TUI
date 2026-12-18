@@ -61,6 +61,7 @@ internal object HomeEditPopup {
     fun show(activity: Activity, anchor: View, label: UIManager.Label) = open(activity, anchor, label, false)
 
     private fun open(activity: Activity, anchor: View, label: UIManager.Label?, pane: Boolean, part: HomeEditMode.Part? = null) {
+        ohi.andre.consolelauncher.managers.settings.SettingsRefreshCoordinator.setEditing(this, true)
         dismiss()
         this.activity = activity
         this.label = label
@@ -79,6 +80,7 @@ internal object HomeEditPopup {
     }
 
     fun dismiss() {
+        ohi.andre.consolelauncher.managers.settings.SettingsRefreshCoordinator.setEditing(this, false)
         val popup = window ?: return
         window = null
         popup.dismiss()

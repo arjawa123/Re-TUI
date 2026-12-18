@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="setting_ui_show_status_clock_description">Show the clock in the mono status strip.</string>
+    <string name="setting_ui_show_status_battery_description">Show the battery in the mono status strip.</string>
+    <string name="setting_ui_show_status_network_description">Show the signal and Wi-Fi in the mono status strip.</string>
+</resources>

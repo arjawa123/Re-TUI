@@ -26,7 +26,8 @@ internal object SettingsRefreshCoordinator {
                 Ui.system_font, Ui.font_file, Ui.font_size_offset, Ui.system_wallpaper, Ui.auto_color_pick,
                 Ui.module_corner_radius, Ui.header_corner_radius, Ui.output_corner_radius,
                 Ui.enable_dashed_border, Ui.dashed_border_stroke_width, Ui.dashed_border_dash_length,
-                Ui.dashed_border_gap_length, Ui.dashed_border_corner_radius, Ui.text_redraw_times, Ui.shadow_params)))
+                Ui.dashed_border_gap_length, Ui.dashed_border_corner_radius, Ui.text_redraw_times, Ui.shadow_params,
+                Ui.show_status_clock, Ui.show_status_battery, Ui.show_status_network)))
 
     internal enum class Effect { APPEARANCE, GEOMETRY, HOME, ORIENTATION, IDLE, SERVICES }
     private val margins = setOf(Ui.display_margin_top_section, Ui.display_margin_bottom_section,
@@ -45,6 +46,23 @@ internal object SettingsRefreshCoordinator {
         setting in geometry -> Effect.GEOMETRY
         appearanceOnly(setting) -> Effect.APPEARANCE
         else -> Effect.HOME
+    }
+
+    private val editors = HashSet<Any>()
+    private var homeDeferred = false
+
+    /**
+     * A settings editor is open: rebuilding the home now would close it and drop its scroll, so a home refresh waits
+     * until the last editor closes.
+     */
+    fun setEditing(owner: Any, on: Boolean) {
+        val runDeferred = synchronized(this) {
+            if (on) editors.add(owner) else editors.remove(owner)
+            val run = !on && editors.isEmpty() && homeDeferred
+            if (run) homeDeferred = false
+            run
+        }
+        if (runDeferred) handler.post { LauncherActivity.instance?.refreshUiInPlace() }
     }
 
     fun request(owner: Context?, change: LauncherSettings.Change) = synchronized(this) {
@@ -74,8 +92,11 @@ internal object SettingsRefreshCoordinator {
         val launcher = LauncherActivity.instance
         if (launcher != null && !launcher.isFinishing && !launcher.isDestroyed) {
             if (Effect.ORIENTATION in effects) launcher.applyOrientationPreference()
-            if (Effect.HOME in effects) launcher.refreshUiInPlace()
-            else {
+            val home = Effect.HOME in effects
+            val deferHome = home && synchronized(this) { editors.isNotEmpty() }
+            if (home && !deferHome) launcher.refreshUiInPlace()
+            if (deferHome) synchronized(this) { homeDeferred = true }
+            if (!home || deferHome) {
                 if (Effect.APPEARANCE in effects || keys.isEmpty())
                     launcher.applySettingsAppearance(change.previous, change.current)
                 if (Effect.IDLE in effects) launcher.refreshBreathOutSettings()

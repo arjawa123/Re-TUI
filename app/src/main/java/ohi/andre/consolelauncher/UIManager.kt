@@ -4499,7 +4499,12 @@ class UIManager(
 
     private fun pixelInk() = ohi.andre.consolelauncher.wallpaper.pixel.PixelLook.themeInk()
 
+    private var crtCurveListener: View.OnLayoutChangeListener? = null
+
     private fun installCrtOverlay(rootView: ViewGroup) {
+        crtCurveListener?.let { rootView.removeOnLayoutChangeListener(it) }
+        crtCurveListener = null
+        if (android.os.Build.VERSION.SDK_INT >= 33) rootView.setRenderEffect(null)
         if (!AppearanceSettings.crtFilter()) {
             return
         }
@@ -4507,6 +4512,28 @@ class UIManager(
         overlay.setAccentColor(XMLPrefsManager.getColor(Theme.output_text_color))
         rootView.foreground = overlay
         crtOverlayDrawable = overlay
+        installCrtCurve(rootView)
+    }
+
+    /** The convex tube: the whole home is bulged outward, as a curved glass screen is. Android 13 and up. */
+    private fun installCrtCurve(rootView: ViewGroup) {
+        if (android.os.Build.VERSION.SDK_INT < 33) return
+        val shader = android.graphics.RuntimeShader(
+            "uniform shader content;\n"
+            + "uniform float2 size;\n"
+            + "half4 main(float2 coord) {\n"
+            + "    float2 uv = coord / size * 2.0 - 1.0;\n"
+            + "    float2 bulged = uv * (1.0 + 0.08 * dot(uv, uv));\n"
+            + "    float2 src = (bulged * 0.5 + 0.5) * size;\n"
+            + "    if (src.x < 0.0 || src.y < 0.0 || src.x > size.x || src.y > size.y) return half4(0.0, 0.0, 0.0, 1.0);\n"
+            + "    return content.eval(src);\n"
+            + "}\n")
+        val listener = View.OnLayoutChangeListener { v, _, _, _, _, _, _, _, _ ->
+            shader.setFloatUniform("size", v.width.toFloat(), v.height.toFloat())
+            v.setRenderEffect(android.graphics.RenderEffect.createRuntimeShaderEffect(shader, "content"))
+        }
+        crtCurveListener = listener
+        rootView.addOnLayoutChangeListener(listener)
     }
 
     private fun styleTermuxConsole() {
