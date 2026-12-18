@@ -4499,14 +4499,34 @@ class UIManager(
 
     private fun pixelInk() = ohi.andre.consolelauncher.wallpaper.pixel.PixelLook.themeInk()
 
-    private var crtCurveListener: View.OnLayoutChangeListener? = null
-    private var crtTicker: Runnable? = null
+    /** What the CRT has put on one root: its layout listener, its animation loop, its redraw loop, its side margin. */
+    private class CrtRoot {
+        var layout: View.OnLayoutChangeListener? = null
+        var animation: Runnable? = null
+        var redraw: Runnable? = null
+        var side = 0
+    }
+    private val crtRoots = java.util.WeakHashMap<View, CrtRoot>()
+    private val crtTouchRoots = java.util.WeakHashMap<android.view.Window, View>()
+    private val crtTouchWrapped = java.util.WeakHashMap<android.view.Window, Boolean>()
+    private var crtBarrel = 0f
+
+    /** A CRT setting's strength, 10 to 100 percent. */
+    private fun crtStrength(setting: ohi.andre.consolelauncher.managers.xml.options.Ui): Int =
+        ohi.andre.consolelauncher.managers.settings.LauncherSettings.getInt(setting).coerceIn(10, 100)
+
+    /** The CRT on another window's root as well: every screen gets it except the launcher's own settings. */
+    fun applyCrtTo(root: ViewGroup) = installCrtOverlay(root)
 
     private fun installCrtOverlay(rootView: ViewGroup) {
-        crtCurveListener?.let { rootView.removeOnLayoutChangeListener(it) }
-        crtCurveListener = null
-        crtTicker?.let { rootView.removeCallbacks(it) }
-        crtTicker = null
+        registerCrtEverywhere(rootView.context)
+        val state = crtRoots.getOrPut(rootView) { CrtRoot() }
+        state.layout?.let { rootView.removeOnLayoutChangeListener(it) }
+        state.layout = null
+        state.animation?.let { rootView.removeCallbacks(it) }
+        state.animation = null
+        state.redraw?.let { rootView.removeCallbacks(it) }
+        state.redraw = null
         if (android.os.Build.VERSION.SDK_INT >= 33) rootView.setRenderEffect(null)
         if (AppearanceSettings.crtFilter()) {
             val overlay = CrtOverlayDrawable(rootView.getContext())
@@ -4514,38 +4534,44 @@ class UIManager(
             overlay.setAlpha(crtStrength(ohi.andre.consolelauncher.managers.xml.options.Ui.crt_scanline_strength) * 255 / 100)
             rootView.foreground = overlay
             crtOverlayDrawable = overlay
+        } else if (rootView.foreground is CrtOverlayDrawable) {
+            rootView.foreground = null
         }
-        installCrtShader(rootView)
+        installCrtShader(rootView, state)
     }
 
-    /** A CRT setting's strength, 10 to 100 percent. */
-    private fun crtStrength(setting: ohi.andre.consolelauncher.managers.xml.options.Ui): Int =
-        ohi.andre.consolelauncher.managers.settings.LauncherSettings.getInt(setting).coerceIn(10, 100)
+    private fun registerCrtEverywhere(context: android.content.Context) {
+        if (crtEverywhere) return
+        crtEverywhere = true
+        (context.applicationContext as android.app.Application).registerActivityLifecycleCallbacks(object : android.app.Application.ActivityLifecycleCallbacks {
+            override fun onActivityResumed(activity: android.app.Activity) {
+                // The launcher has its own root, and the Tuixt settings stay plain.
+                if (activity is LauncherActivity || activity.javaClass.name.contains(".tuixt.")) return
+                val launcher = LauncherActivity.instance?.uiManager ?: return
+                launcher.applyCrtTo(activity.window.decorView as ViewGroup)
+            }
+            override fun onActivityCreated(activity: android.app.Activity, savedInstanceState: android.os.Bundle?) {}
+            override fun onActivityStarted(activity: android.app.Activity) {}
+            override fun onActivityPaused(activity: android.app.Activity) {}
+            override fun onActivityStopped(activity: android.app.Activity) {}
+            override fun onActivitySaveInstanceState(activity: android.app.Activity, outState: android.os.Bundle) {}
+            override fun onActivityDestroyed(activity: android.app.Activity) {}
+        })
+    }
 
     /**
-     * The curved tube, glow, colour fringe, flicker and grain, in one pass over the home. Android 13 and up; below
-     * that only the scanline overlay applies. Samples that fall outside the screen are taken unbent, so no black
-     * gap shows at the edges.
-     */
-
-    private var crtBarrel = 0f
-    private var crtDrawTicker: Runnable? = null
-    private var crtRoot: View? = null
-    private var crtTouchInstalled = false
-
-    /**
-     * Touches follow the picture. The bulge shows at a screen point the layout point it bends from, so each touch
-     * is moved to that layout point before it reaches the views. Wraps the window once; it reads the live amount.
+     * Touches follow the picture: the bulge shows a point at a screen position that is drawn from a layout point, so
+     * each touch is moved to that layout point before it reaches the views. One wrap per window; it reads the live root.
      */
     private fun installBarrelTouch(rootView: View) {
-        crtRoot = rootView
-        if (crtTouchInstalled) return
         val window = (rootView.context as? android.app.Activity)?.window ?: return
+        crtTouchRoots[window] = rootView
+        if (crtTouchWrapped.containsKey(window)) return
         val original = window.callback ?: return
-        crtTouchInstalled = true
+        crtTouchWrapped[window] = true
         window.callback = object : android.view.Window.Callback by original {
             override fun dispatchTouchEvent(event: android.view.MotionEvent): Boolean {
-                val mapped = barrelTouch(event)
+                val mapped = barrelTouch(event, crtTouchRoots[window])
                 val handled = original.dispatchTouchEvent(mapped)
                 if (mapped !== event) mapped.recycle()
                 return handled
@@ -4553,9 +4579,8 @@ class UIManager(
         }
     }
 
-    private fun barrelTouch(event: android.view.MotionEvent): android.view.MotionEvent {
-        val root = crtRoot ?: return event
-        if (crtBarrel <= 0f || root.width == 0 || root.height == 0) return event
+    private fun barrelTouch(event: android.view.MotionEvent, root: View?): android.view.MotionEvent {
+        if (root == null || crtBarrel <= 0f || root.width == 0 || root.height == 0) return event
         val cx = root.width / 2f
         val cy = root.height / 2f
         val inset = CRT_FRAME_INSET_DP * root.resources.displayMetrics.density
@@ -4568,47 +4593,44 @@ class UIManager(
         return android.view.MotionEvent.obtain(event).apply { setLocation(cx + ux * k * ex, cy + uy * k * ey) }
     }
 
-    private fun installCrtShader(rootView: ViewGroup) {
+    /** While the bend is on, the sides get a margin that grows with the barrel strength, so the bulge keeps content in. */
+    private fun applyCrtMargin(root: View, state: CrtRoot) {
+        val density = root.resources.displayMetrics.density
+        val side = if (crtBarrel > 0f) (crtBarrel / 0.15f * 40f * density).toInt() else 0
+        root.setPadding(root.paddingLeft - state.side + side, root.paddingTop, root.paddingRight - state.side + side, root.paddingBottom)
+        state.side = side
+    }
+
+    private fun installCrtShader(rootView: ViewGroup, state: CrtRoot) {
         if (android.os.Build.VERSION.SDK_INT < 33) return
         val settings = ohi.andre.consolelauncher.managers.settings.LauncherSettings
-        val barrel = settings.getBoolean(ohi.andre.consolelauncher.managers.xml.options.Ui.enable_crt_barrel)
-        val glow = settings.getBoolean(ohi.andre.consolelauncher.managers.xml.options.Ui.enable_crt_glow)
-        val fringe = settings.getBoolean(ohi.andre.consolelauncher.managers.xml.options.Ui.enable_crt_fringe)
-        val animated = settings.getBoolean(ohi.andre.consolelauncher.managers.xml.options.Ui.enable_crt_animation)
-        crtBarrel = if (barrel) 0.15f * crtStrength(ohi.andre.consolelauncher.managers.xml.options.Ui.crt_barrel_strength) / 100f else 0f
+        val ui = ohi.andre.consolelauncher.managers.xml.options.Ui
+        val barrel = settings.getBoolean(ui.enable_crt_barrel)
+        val glow = settings.getBoolean(ui.enable_crt_glow)
+        val fringe = settings.getBoolean(ui.enable_crt_fringe)
+        val animated = settings.getBoolean(ui.enable_crt_animation)
+        crtBarrel = if (barrel) 0.15f * crtStrength(ui.crt_barrel_strength) / 100f else 0f
         installBarrelTouch(rootView)
+        applyCrtMargin(rootView, state)
         if (!barrel && !glow && !fringe && !animated) {
             rootView.setRenderEffect(null)
             return
         }
         val shader = android.graphics.RuntimeShader(CRT_SHADER)
-        shader.setFloatUniform("barrel", if (barrel) 0.15f * crtStrength(ohi.andre.consolelauncher.managers.xml.options.Ui.crt_barrel_strength) / 100f else 0f)
-        shader.setFloatUniform("glow", if (glow) crtStrength(ohi.andre.consolelauncher.managers.xml.options.Ui.crt_glow_strength) / 100f else 0f)
-        shader.setFloatUniform("fringe", if (fringe) 3f * crtStrength(ohi.andre.consolelauncher.managers.xml.options.Ui.crt_fringe_strength) / 100f else 0f)
-        val motion = if (animated) crtStrength(ohi.andre.consolelauncher.managers.xml.options.Ui.crt_animation_strength) / 100f else 0f
+        shader.setFloatUniform("barrel", crtBarrel)
+        shader.setFloatUniform("glow", if (glow) crtStrength(ui.crt_glow_strength) / 100f else 0f)
+        shader.setFloatUniform("fringe", if (fringe) 3f * crtStrength(ui.crt_fringe_strength) / 100f else 0f)
+        val motion = if (animated) crtStrength(ui.crt_animation_strength) / 100f else 0f
         shader.setFloatUniform("grain", motion)
         shader.setFloatUniform("flicker", motion)
-        shader.setFloatUniform("glitch", if (animated) crtStrength(ohi.andre.consolelauncher.managers.xml.options.Ui.crt_glitch_strength) / 100f else 0f)
+        shader.setFloatUniform("glitch", if (animated) crtStrength(ui.crt_glitch_strength) / 100f else 0f)
         val listener = View.OnLayoutChangeListener { v, _, _, _, _, _, _, _, _ ->
             shader.setFloatUniform("size", v.width.toFloat(), v.height.toFloat())
             shader.setFloatUniform("inset", CRT_FRAME_INSET_DP * v.resources.displayMetrics.density)
             v.setRenderEffect(android.graphics.RenderEffect.createRuntimeShaderEffect(shader, "content"))
         }
-        crtCurveListener = listener
+        state.layout = listener
         rootView.addOnLayoutChangeListener(listener)
-        crtDrawTicker?.let { rootView.removeCallbacks(it) }
-        crtDrawTicker = null
-        if (barrel) {
-            // The bend is redrawn in full at 20 frames a second, so a scroll never shows stale pixels.
-            val redraw = object : Runnable {
-                override fun run() {
-                    rootView.invalidate()
-                    rootView.postDelayed(this, 50L)
-                }
-            }
-            crtDrawTicker = redraw
-            rootView.post(redraw)
-        }
         if (animated) {
             var time = 0f
             val ticker = object : Runnable {
@@ -4621,8 +4643,19 @@ class UIManager(
                     rootView.postDelayed(this, 50L) // 20 frames a second
                 }
             }
-            crtTicker = ticker
+            state.animation = ticker
             rootView.post(ticker)
+        }
+        if (barrel) {
+            // The bend is redrawn in full at 20 frames a second, so a scroll never shows stale pixels.
+            val redraw = object : Runnable {
+                override fun run() {
+                    rootView.invalidate()
+                    rootView.postDelayed(this, 50L)
+                }
+            }
+            state.redraw = redraw
+            rootView.post(redraw)
         }
     }
 
@@ -8463,3 +8496,5 @@ half4 main(float2 coord) {
     return half4(col, 1.0);
 }
 """
+
+private var crtEverywhere = false
