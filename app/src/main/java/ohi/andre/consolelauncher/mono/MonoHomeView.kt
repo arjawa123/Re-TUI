@@ -556,10 +556,9 @@ class MonoHomeView(context: Context, private val source: Source) : FrameLayout(c
         statusSignal.bars = cellularBars()
         statusSignal.invalidate()
         val settings = ohi.andre.consolelauncher.managers.settings.LauncherSettings
-        val ui = ohi.andre.consolelauncher.managers.xml.options.Ui
-        statusSignal.visibility = if (settings.getBoolean(ui.show_status_network)) VISIBLE else GONE
-        statusTime.visibility = if (settings.getBoolean(ui.show_status_clock)) VISIBLE else GONE
-        statusBattery.visibility = if (settings.getBoolean(ui.show_status_battery)) VISIBLE else GONE
+        statusSignal.visibility = if (settings.getBoolean(ohi.andre.consolelauncher.managers.xml.options.Ui.show_status_network)) VISIBLE else GONE
+        statusTime.visibility = if (settings.getBoolean(ohi.andre.consolelauncher.managers.xml.options.Ui.show_status_clock)) VISIBLE else GONE
+        statusBattery.visibility = if (settings.getBoolean(ohi.andre.consolelauncher.managers.xml.options.Ui.show_status_battery)) VISIBLE else GONE
     }
 
     /** Signal bars from the live cellular level, 0 to 4. */
