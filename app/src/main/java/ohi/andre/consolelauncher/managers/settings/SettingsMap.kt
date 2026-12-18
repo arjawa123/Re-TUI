@@ -49,7 +49,12 @@ object SettingsMap {
         // The border and window colours every home's panels take theirs from.
         listOf("terminal_border_color", "terminal_window_background_color", "terminal_header_background_color",
             "terminal_header_border_color").forEach { put(it, "look/colours") }
-        listOf("enable_cyberdeck_mode", "enable_crt_filter", "enable_crt_vignette", "enable_crt_barrel", "enable_crt_glow", "enable_crt_fringe", "enable_crt_animation", "crt_barrel_strength", "crt_scanline_strength", "crt_glow_strength", "crt_fringe_strength", "crt_animation_strength").forEach { put(it, "look/effects") }
+        listOf("enable_cyberdeck_mode", "enable_crt_vignette").forEach { put(it, "look/effects") }
+        listOf("enable_crt_barrel", "crt_barrel_strength").forEach { put(it, "look/effects/barrel") }
+        listOf("enable_crt_filter", "crt_scanline_strength").forEach { put(it, "look/effects/scanline") }
+        listOf("enable_crt_glow", "crt_glow_strength").forEach { put(it, "look/effects/glow") }
+        listOf("enable_crt_fringe", "crt_fringe_strength").forEach { put(it, "look/effects/fringe") }
+        listOf("enable_crt_animation", "crt_animation_strength", "crt_glitch_strength").forEach { put(it, "look/effects/animation") }
         listOf("enable_dashed_border").forEach { put(it, "look/frames") }
         listOf("wallpaper_overlay_color", "settings_wallpaper_overlay_color", "system_wallpaper", "auto_color_pick").forEach { put(it, "wall") }
         listOf("swipe_up_apps_drawer", "app_groups_sorting", "apps_drawer_text_color").forEach { put(it, "apps/drawer") }

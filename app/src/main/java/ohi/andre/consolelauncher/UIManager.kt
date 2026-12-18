@@ -4546,6 +4546,7 @@ class UIManager(
         val motion = if (animated) crtStrength(ohi.andre.consolelauncher.managers.xml.options.Ui.crt_animation_strength) / 100f else 0f
         shader.setFloatUniform("grain", motion)
         shader.setFloatUniform("flicker", motion)
+        shader.setFloatUniform("glitch", if (animated) crtStrength(ohi.andre.consolelauncher.managers.xml.options.Ui.crt_glitch_strength) / 100f else 0f)
         val listener = View.OnLayoutChangeListener { v, _, _, _, _, _, _, _, _ ->
             shader.setFloatUniform("size", v.width.toFloat(), v.height.toFloat())
             shader.setFloatUniform("inset", CRT_FRAME_INSET_DP * v.resources.displayMetrics.density)
@@ -8363,6 +8364,7 @@ uniform float fringe;
 uniform float grain;
 uniform float flicker;
 uniform float time;
+uniform float glitch;
 
 float hash(float2 p) {
     return fract(sin(dot(p, float2(12.9898, 78.233))) * 43758.5453);
@@ -8378,8 +8380,8 @@ half4 main(float2 coord) {
     // Glitch: a few bands of rows tear sideways each frame.
     float band = floor(coord.y / 6.0);
     float jump = 0.0;
-    if (flicker > 0.0 && hash(float2(band, frame)) > 1.0 - flicker * 0.12) {
-        jump = (hash(float2(band + 7.0, frame)) - 0.5) * 60.0 * flicker;
+    if (glitch > 0.0 && hash(float2(band, frame)) > 1.0 - glitch * 0.12) {
+        jump = (hash(float2(band + 7.0, frame)) - 0.5) * 60.0 * glitch;
     }
 
     float2 src = coord;

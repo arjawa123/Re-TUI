@@ -12,4 +12,5 @@
     <string name="setting_ui_crt_glow_strength_description">Strength of this CRT effect, 10 to 100 percent.</string>
     <string name="setting_ui_crt_fringe_strength_description">Strength of this CRT effect, 10 to 100 percent.</string>
     <string name="setting_ui_crt_animation_strength_description">Strength of this CRT effect, 10 to 100 percent.</string>
+    <string name="setting_ui_crt_glitch_strength_description">Strength of the glitch bands in the animation, 10 to 100 percent.</string>
 </resources>
