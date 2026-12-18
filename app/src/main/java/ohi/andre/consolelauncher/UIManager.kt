@@ -4529,7 +4529,7 @@ class UIManager(
      */
 
     private var crtBarrel = 0f
-    private var crtDrawListener: android.view.ViewTreeObserver.OnPreDrawListener? = null
+    private var crtDrawTicker: Runnable? = null
     private var crtRoot: View? = null
     private var crtTouchInstalled = false
 
@@ -4596,12 +4596,18 @@ class UIManager(
         }
         crtCurveListener = listener
         rootView.addOnLayoutChangeListener(listener)
-        crtDrawListener?.let { rootView.viewTreeObserver.removeOnPreDrawListener(it) }
-        crtDrawListener = null
+        crtDrawTicker?.let { rootView.removeCallbacks(it) }
+        crtDrawTicker = null
         if (barrel) {
-            val draw = android.view.ViewTreeObserver.OnPreDrawListener { rootView.invalidate(); true }
-            crtDrawListener = draw
-            rootView.viewTreeObserver.addOnPreDrawListener(draw)
+            // The bend is redrawn in full at 20 frames a second, so a scroll never shows stale pixels.
+            val redraw = object : Runnable {
+                override fun run() {
+                    rootView.invalidate()
+                    rootView.postDelayed(this, 50L)
+                }
+            }
+            crtDrawTicker = redraw
+            rootView.post(redraw)
         }
         if (animated) {
             var time = 0f
