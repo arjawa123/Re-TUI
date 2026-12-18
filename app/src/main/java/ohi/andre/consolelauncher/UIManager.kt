@@ -4529,6 +4529,7 @@ class UIManager(
      */
 
     private var crtBarrel = 0f
+    private var crtDrawListener: android.view.ViewTreeObserver.OnPreDrawListener? = null
     private var crtRoot: View? = null
     private var crtTouchInstalled = false
 
@@ -4595,6 +4596,13 @@ class UIManager(
         }
         crtCurveListener = listener
         rootView.addOnLayoutChangeListener(listener)
+        crtDrawListener?.let { rootView.viewTreeObserver.removeOnPreDrawListener(it) }
+        crtDrawListener = null
+        if (barrel) {
+            val draw = android.view.ViewTreeObserver.OnPreDrawListener { rootView.invalidate(); true }
+            crtDrawListener = draw
+            rootView.viewTreeObserver.addOnPreDrawListener(draw)
+        }
         if (animated) {
             var time = 0f
             val ticker = object : Runnable {

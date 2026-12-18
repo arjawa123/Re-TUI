@@ -333,18 +333,7 @@ internal object SettingsPane {
      * switch and file the font picker above them sets, auto colour pick (presets and colour edits switch it off), and the
      * dash lengths while borders are solid.
      */
-    /** Settings that live inside another's open row: each CRT strength sits under its effect's toggle. */
-    private val nested: Map<String, List<String>> = mapOf(
-        "enable_crt_filter" to listOf("crt_scanline_strength"),
-        "enable_crt_barrel" to listOf("crt_barrel_strength"),
-        "enable_crt_glow" to listOf("crt_glow_strength"),
-        "enable_crt_fringe" to listOf("crt_fringe_strength"),
-        "enable_crt_animation" to listOf("crt_animation_strength", "crt_glitch_strength"),
-    )
-    private val nestedChildren: Set<String> get() = nested.values.flatten().toSet()
-
     private fun hiddenByChoice(s: XMLPrefsSave): Boolean = s.label() in setOf("system_font", "font_file", "auto_color_pick") ||
-        s.label() in nestedChildren ||
         (s.label() in setOf("dashed_border_dash_length", "dashed_border_gap_length") && byName["enable_dashed_border"]?.let { value(it).toBoolean() } == false) ||
         (s.label() == "mono_ink_color" || s.label() == "mono_paper_color") &&
             byName["mono_preset"]?.let { value(it).trim().lowercase() } != ohi.andre.consolelauncher.managers.settings.MonoMode.CUSTOM
@@ -448,7 +437,6 @@ internal object SettingsPane {
             col.addView(k.text(info, k.dim).apply { setTextSize(TypedValue.COMPLEX_UNIT_SP, ohi.andre.consolelauncher.commands.tuixt.TuixtTheme.settingsSp(12f)); maxLines = if (isOpen) 8 else 2; ellipsize = TextUtils.TruncateAt.END })
         }
         if (isOpen) col.addView(editor(act, k, bg, s, kind, value))
-        if (isOpen) nested[name]?.forEach { child -> byName[child]?.let { col.addView(row(act, k, bg, it)) } }
         return col
     }
 
