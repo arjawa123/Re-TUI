@@ -390,7 +390,7 @@ enum class Ui : XMLPrefsSave {
     },
     crt_barrel_strength {
         override fun defaultValue(): String? {
-            return "100"
+            return "20"
         }
 
         override fun type(): String? {
@@ -403,7 +403,7 @@ enum class Ui : XMLPrefsSave {
     },
     crt_scanline_strength {
         override fun defaultValue(): String? {
-            return "100"
+            return "20"
         }
 
         override fun type(): String? {
@@ -416,7 +416,7 @@ enum class Ui : XMLPrefsSave {
     },
     crt_glow_strength {
         override fun defaultValue(): String? {
-            return "100"
+            return "20"
         }
 
         override fun type(): String? {
@@ -429,7 +429,7 @@ enum class Ui : XMLPrefsSave {
     },
     crt_fringe_strength {
         override fun defaultValue(): String? {
-            return "100"
+            return "60"
         }
 
         override fun type(): String? {

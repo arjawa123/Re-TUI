@@ -4548,6 +4548,7 @@ class UIManager(
         shader.setFloatUniform("flicker", motion)
         val listener = View.OnLayoutChangeListener { v, _, _, _, _, _, _, _, _ ->
             shader.setFloatUniform("size", v.width.toFloat(), v.height.toFloat())
+            shader.setFloatUniform("inset", CRT_FRAME_INSET_DP * v.resources.displayMetrics.density)
             v.setRenderEffect(android.graphics.RenderEffect.createRuntimeShaderEffect(shader, "content"))
         }
         crtCurveListener = listener
@@ -8350,38 +8351,56 @@ class UIManager(
     }
 }
 
-private const val CRT_SHADER = """
-        uniform shader content;
-        uniform float2 size;
-        uniform float barrel;
-        uniform float glow;
-        uniform float fringe;
-        uniform float grain;
-        uniform float flicker;
-        uniform float time;
+/** Distance from the screen edge to the outer border lines, in dp: the bulge stays inside them. */
+private const val CRT_FRAME_INSET_DP = 12f
 
-        float hash(float2 p) {
-            return fract(sin(dot(p, float2(12.9898, 78.233)) + time * 37.0) * 43758.5453);
-        }
+private const val CRT_SHADER = """uniform shader content;
+uniform float2 size;
+uniform float inset;
+uniform float barrel;
+uniform float glow;
+uniform float fringe;
+uniform float grain;
+uniform float flicker;
+uniform float time;
 
-        half4 main(float2 coord) {
-            float2 uv = coord / size * 2.0 - 1.0;
-            float2 bulged = uv * (1.0 + barrel * dot(uv, uv));
-            float2 src = (bulged * 0.5 + 0.5) * size;
-            if (src.x < 0.0 || src.y < 0.0 || src.x > size.x || src.y > size.y) {
-                src = coord;
-            }
-            float2 o = float2(fringe, 0.0);
-            half3 col = half3(content.eval(src + o).r, content.eval(src).g, content.eval(src - o).b);
-            if (glow > 0.0) {
-                float g = 6.0;
-                half3 halo = content.eval(src + float2(g, 0.0)).rgb + content.eval(src - float2(g, 0.0)).rgb
-                    + content.eval(src + float2(0.0, g)).rgb + content.eval(src - float2(0.0, g)).rgb;
-                col += halo * 0.125 * glow;
-            }
-            float n = hash(coord) - 0.5;
-            col += half3(grain * n * 0.12);
-            col *= half3(1.0 + flicker * 0.04 * sin(time * 9.0));
-            return half4(col, 1.0);
-        }
-    """
+float hash(float2 p) {
+    return fract(sin(dot(p, float2(12.9898, 78.233))) * 43758.5453);
+}
+
+half4 main(float2 coord) {
+    float frame = floor(time * 20.0);
+    float2 center = size * 0.5;
+    float2 extent = center - inset;
+    float2 rel = coord - center;
+    bool inside = abs(rel.x) <= extent.x && abs(rel.y) <= extent.y;
+
+    // Glitch: a few bands of rows tear sideways each frame.
+    float band = floor(coord.y / 6.0);
+    float jump = 0.0;
+    if (flicker > 0.0 && hash(float2(band, frame)) > 1.0 - flicker * 0.12) {
+        jump = (hash(float2(band + 7.0, frame)) - 0.5) * 60.0 * flicker;
+    }
+
+    float2 src = coord;
+    if (inside) {
+        // Barrel bulge inside the frame only; the edge maps to the edge, so nothing outside is bent.
+        float2 uv = (coord + float2(jump, 0.0) - center) / extent;
+        float2 bulged = uv * (1.0 + barrel * dot(uv, uv)) / (1.0 + 2.0 * barrel);
+        src = center + bulged * extent;
+    }
+
+    float2 o = float2(fringe + abs(jump) * 0.05, 0.0);
+    half3 col = half3(content.eval(src + o).r, content.eval(src).g, content.eval(src - o).b);
+    if (glow > 0.0) {
+        float g = 6.0;
+        half3 halo = content.eval(src + float2(g, 0.0)).rgb + content.eval(src - float2(g, 0.0)).rgb
+            + content.eval(src + float2(0.0, g)).rgb + content.eval(src - float2(0.0, g)).rgb;
+        col += halo * 0.125 * glow;
+    }
+    float n = hash(coord + float2(frame, frame)) - 0.5;
+    col += half3(grain * n * 0.12);
+    col *= half3(1.0 + flicker * 0.04 * sin(time * 9.0));
+    return half4(col, 1.0);
+}
+"""

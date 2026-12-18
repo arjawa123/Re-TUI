@@ -554,6 +554,14 @@ class MonoHomeView(context: Context, private val source: Source) : FrameLayout(c
         statusSignal.wifi = wifiOn
         statusSignal.wifiLevel = if (wifiOn) wifiLevel() else 0
         statusSignal.bars = cellularBars()
+        val glyphWidth = if (wifiOn) dp(35) else dp(14)
+        (statusSignal.layoutParams as LinearLayout.LayoutParams).let { lp ->
+            if (lp.width != glyphWidth) {
+                lp.width = glyphWidth
+                lp.marginEnd = dp(6)
+                statusSignal.requestLayout()
+            }
+        }
         statusSignal.invalidate()
         val settings = ohi.andre.consolelauncher.managers.settings.LauncherSettings
         statusSignal.visibility = if (settings.getBoolean(ohi.andre.consolelauncher.managers.xml.options.Ui.show_status_network)) VISIBLE else GONE
