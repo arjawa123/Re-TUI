@@ -8489,10 +8489,13 @@ half4 main(float2 coord) {
             + content.eval(src + float2(0.0, g)).rgb + content.eval(src - float2(0.0, g)).rgb;
         col += halo * 0.125 * glow;
     }
+    // Keep the content's own transparency so the system wallpaper still shows through (colours are premultiplied).
+    half a = content.eval(src).a;
     float n = hash(coord + float2(frame, frame)) - 0.5;
-    col += half3(grain * n * 0.12);
+    col += half3(grain * n * 0.12) * a;
     col *= half3(1.0 + flicker * 0.04 * sin(time * 9.0));
-    return half4(col, 1.0);
+    col = min(col, half3(a));
+    return half4(col, a);
 }
 """
 
