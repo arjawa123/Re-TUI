@@ -361,6 +361,9 @@ class UIManager(
     private val crtRoots = java.util.WeakHashMap<View, CrtRoot>()
     private val crtTouchRoots = java.util.WeakHashMap<android.view.Window, View>()
     private val crtTouchWrapped = java.util.WeakHashMap<android.view.Window, Boolean>()
+    /** Extra root padding while the barrel is on; applyWindowInsets adds it so the insets never wipe it. */
+    private var crtPadSide = 0
+    private var crtPadVert = 0
     private var terminalTrayExpanded = false
     /** Set while the settings page shows the output pane: the tray stays open and nothing is saved. */
     private var trayHeldForPreview = false
@@ -1990,8 +1993,8 @@ class UIManager(
             bottomMargins = getDisplayMargins(Ui.keyboard_visible_margin_override)
         }
 
-        mRootView.setPadding(systemInsetLeft + ohi.andre.consolelauncher.presentation.DualScreen.rootPadLeft, 0,
-            systemInsetRight + ohi.andre.consolelauncher.presentation.DualScreen.rootPadRight, systemInsetBottom)
+        mRootView.setPadding(systemInsetLeft + ohi.andre.consolelauncher.presentation.DualScreen.rootPadLeft + crtPadSide, crtPadVert,
+            systemInsetRight + ohi.andre.consolelauncher.presentation.DualScreen.rootPadRight + crtPadSide, systemInsetBottom + crtPadVert)
         val metrics = mContext!!.getResources().getDisplayMetrics()
         bottomBarInset = systemInsetBottom + imeBottomOffset + Tuils.mmToPx(metrics, bottomMargins[3])
         applySectionDisplayMargins(mainContainer, topMargins, metrics,
@@ -4508,6 +4511,8 @@ class UIManager(
         var animation: Runnable? = null
         var redraw: Runnable? = null
         var side = 0
+        /** True once the bend effect is on the root: touches are only remapped while the picture is bent. */
+        var active = false
     }
     private var crtBarrel = 0f
 
@@ -4528,6 +4533,7 @@ class UIManager(
         state.redraw?.let { rootView.removeCallbacks(it) }
         state.redraw = null
         if (android.os.Build.VERSION.SDK_INT >= 33) rootView.setRenderEffect(null)
+        state.active = false
         if (AppearanceSettings.crtFilter()) {
             val overlay = CrtOverlayDrawable(rootView.getContext())
             overlay.setAccentColor(XMLPrefsManager.getColor(Theme.output_text_color))
@@ -4580,24 +4586,37 @@ class UIManager(
     }
 
     private fun barrelTouch(event: android.view.MotionEvent, root: View?): android.view.MotionEvent {
-        if (root == null || crtBarrel <= 0f || root.width == 0 || root.height == 0) return event
+        val state = if (root == null) null else crtRoots[root]
+        if (root == null || state == null || !state.active || crtBarrel <= 0f || root.width == 0 || root.height == 0) return event
+        // Events arrive in window coordinates; the bend is in the root's own.
+        val loc = IntArray(2)
+        root.getLocationInWindow(loc)
         val cx = root.width / 2f
         val cy = root.height / 2f
         val inset = CRT_FRAME_INSET_DP * root.resources.displayMetrics.density
         val ex = cx - inset
         val ey = cy - inset
-        val ux = (event.x - cx) / ex
-        val uy = (event.y - cy) / ey
+        val ux = (event.x - loc[0] - cx) / ex
+        val uy = (event.y - loc[1] - cy) / ey
         if (kotlin.math.abs(ux) > 1f || kotlin.math.abs(uy) > 1f) return event
         val k = (1f + crtBarrel * (ux * ux + uy * uy)) / (1f + 2f * crtBarrel)
-        return android.view.MotionEvent.obtain(event).apply { setLocation(cx + ux * k * ex, cy + uy * k * ey) }
+        return android.view.MotionEvent.obtain(event).apply { setLocation(loc[0] + cx + ux * k * ex, loc[1] + cy + uy * k * ey) }
     }
 
-    /** While the bend is on, the sides get a margin that grows with the barrel strength, so the bulge keeps content in. */
+    /** While the bend is on, the content gets a margin on every side that grows with the barrel strength, so the bulge keeps it in and clear of the gesture bar. */
     private fun applyCrtMargin(root: View, state: CrtRoot) {
         val density = root.resources.displayMetrics.density
-        val side = if (crtBarrel > 0f) (crtBarrel / 0.15f * 40f * density).toInt() else 0
-        root.setPadding(root.paddingLeft - state.side + side, root.paddingTop, root.paddingRight - state.side + side, root.paddingBottom)
+        val ratio = if (crtBarrel > 0f) crtBarrel / 0.15f else 0f
+        val side = if (crtBarrel > 0f) ((4f + ratio * 44f) * density).toInt() else 0
+        val vert = if (crtBarrel > 0f) ((8f + ratio * 28f) * density).toInt() else 0
+        if (root === mRootView) {
+            // The launcher root's padding is rebuilt from the system insets, so the margin goes through them.
+            crtPadSide = side
+            crtPadVert = vert
+            androidx.core.view.ViewCompat.requestApplyInsets(root)
+        } else {
+            root.setPadding(maxOf(0, root.paddingLeft - state.side + side), root.paddingTop, maxOf(0, root.paddingRight - state.side + side), root.paddingBottom)
+        }
         state.side = side
     }
 
@@ -4613,6 +4632,7 @@ class UIManager(
         applyCrtMargin(rootView, state)
         if (!barrel && !glow && !fringe && !animated) {
             rootView.setRenderEffect(null)
+            state.active = false
             return
         }
         val shader = android.graphics.RuntimeShader(CRT_SHADER)
@@ -4623,13 +4643,17 @@ class UIManager(
         shader.setFloatUniform("grain", motion)
         shader.setFloatUniform("flicker", motion)
         shader.setFloatUniform("glitch", if (animated) crtStrength(ohi.andre.consolelauncher.managers.xml.options.Ui.crt_glitch_strength) / 100f else 0f)
-        val listener = View.OnLayoutChangeListener { v, _, _, _, _, _, _, _, _ ->
+        val applyEffect = { v: View ->
             shader.setFloatUniform("size", v.width.toFloat(), v.height.toFloat())
             shader.setFloatUniform("inset", CRT_FRAME_INSET_DP * v.resources.displayMetrics.density)
             v.setRenderEffect(android.graphics.RenderEffect.createRuntimeShaderEffect(shader, "content"))
+            state.active = true
         }
+        val listener = View.OnLayoutChangeListener { v, _, _, _, _, _, _, _, _ -> applyEffect(v) }
         state.layout = listener
         rootView.addOnLayoutChangeListener(listener)
+        // A re-install (mode change, settings, panel edit) may see no further layout, so the effect goes on now.
+        if (rootView.width > 0 && rootView.height > 0) applyEffect(rootView)
         if (animated) {
             var time = 0f
             val ticker = object : Runnable {
