@@ -453,6 +453,19 @@ enum class Ui : XMLPrefsSave {
             return R.string.setting_ui_crt_animation_strength_description
         }
     },
+    crt_glitch_strength {
+        override fun defaultValue(): String? {
+            return "100"
+        }
+
+        override fun type(): String? {
+            return XMLPrefsSave.INTEGER
+        }
+
+        override fun infoRes(): Int {
+            return R.string.setting_ui_crt_glitch_strength_description
+        }
+    },
     enable_crt_vignette {
         override fun defaultValue(): String? {
             return "true"
