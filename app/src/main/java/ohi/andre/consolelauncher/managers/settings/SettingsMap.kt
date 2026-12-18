@@ -49,7 +49,7 @@ object SettingsMap {
         // The border and window colours every home's panels take theirs from.
         listOf("terminal_border_color", "terminal_window_background_color", "terminal_header_background_color",
             "terminal_header_border_color").forEach { put(it, "look/colours") }
-        listOf("enable_cyberdeck_mode", "enable_crt_filter", "enable_crt_vignette").forEach { put(it, "look/effects") }
+        listOf("enable_cyberdeck_mode", "enable_crt_filter", "enable_crt_vignette", "enable_crt_barrel", "enable_crt_glow", "enable_crt_fringe", "enable_crt_animation", "crt_barrel_strength", "crt_scanline_strength", "crt_glow_strength", "crt_fringe_strength", "crt_animation_strength").forEach { put(it, "look/effects") }
         listOf("enable_dashed_border").forEach { put(it, "look/frames") }
         listOf("wallpaper_overlay_color", "settings_wallpaper_overlay_color", "system_wallpaper", "auto_color_pick").forEach { put(it, "wall") }
         listOf("swipe_up_apps_drawer", "app_groups_sorting", "apps_drawer_text_color").forEach { put(it, "apps/drawer") }
@@ -163,7 +163,7 @@ object SettingsMap {
      * section holds everything that changes it (as the old per-mode settings lists did).
      */
     private val ALSO: Map<String, List<String>> = mapOf(
-        "home/mono" to listOf("launcher_mode", "enable_crt_filter", "enable_crt_vignette", "enable_crt_barrel", "enable_crt_glow", "enable_crt_fringe", "enable_crt_animation", "crt_barrel_strength", "crt_scanline_strength", "crt_glow_strength", "crt_fringe_strength", "crt_animation_strength", "show_status_clock", "show_status_battery", "show_status_network", "show_weather", "weather_location",
+        "home/mono" to listOf("launcher_mode", "show_status_clock", "show_status_battery", "show_status_network", "show_weather", "weather_location",
             "weather_temperature_measure", "weather_update_time"),
         "home/dot" to listOf("launcher_mode", "weather_location", "weather_temperature_measure", "weather_update_time",
             "swipe_up_apps_drawer", "swipe_down_notifications"),

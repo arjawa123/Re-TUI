@@ -4527,41 +4527,6 @@ class UIManager(
      * that only the scanline overlay applies. Samples that fall outside the screen are taken unbent, so no black
      * gap shows at the edges.
      */
-    private val CRT_SHADER = """
-        uniform shader content;
-        uniform float2 size;
-        uniform float barrel;
-        uniform float glow;
-        uniform float fringe;
-        uniform float grain;
-        uniform float flicker;
-        uniform float time;
-
-        float hash(float2 p) {
-            return fract(sin(dot(p, float2(12.9898, 78.233)) + time * 37.0) * 43758.5453);
-        }
-
-        half4 main(float2 coord) {
-            float2 uv = coord / size * 2.0 - 1.0;
-            float2 bulged = uv * (1.0 + barrel * dot(uv, uv));
-            float2 src = (bulged * 0.5 + 0.5) * size;
-            if (src.x < 0.0 || src.y < 0.0 || src.x > size.x || src.y > size.y) {
-                src = coord;
-            }
-            float2 o = float2(fringe, 0.0);
-            half3 col = half3(content.eval(src + o).r, content.eval(src).g, content.eval(src - o).b);
-            if (glow > 0.0) {
-                float g = 6.0;
-                half3 halo = content.eval(src + float2(g, 0.0)).rgb + content.eval(src - float2(g, 0.0)).rgb
-                    + content.eval(src + float2(0.0, g)).rgb + content.eval(src - float2(0.0, g)).rgb;
-                col += halo * 0.125 * glow;
-            }
-            float n = hash(coord) - 0.5;
-            col += half3(grain * n * 0.12);
-            col *= half3(1.0 + flicker * 0.04 * sin(time * 9.0));
-            return half4(col, 1.0);
-        }
-    """.trimIndent()
 
     private fun installCrtShader(rootView: ViewGroup) {
         if (android.os.Build.VERSION.SDK_INT < 33) return
@@ -8384,3 +8349,39 @@ class UIManager(
         }
     }
 }
+
+private const val CRT_SHADER = """
+        uniform shader content;
+        uniform float2 size;
+        uniform float barrel;
+        uniform float glow;
+        uniform float fringe;
+        uniform float grain;
+        uniform float flicker;
+        uniform float time;
+
+        float hash(float2 p) {
+            return fract(sin(dot(p, float2(12.9898, 78.233)) + time * 37.0) * 43758.5453);
+        }
+
+        half4 main(float2 coord) {
+            float2 uv = coord / size * 2.0 - 1.0;
+            float2 bulged = uv * (1.0 + barrel * dot(uv, uv));
+            float2 src = (bulged * 0.5 + 0.5) * size;
+            if (src.x < 0.0 || src.y < 0.0 || src.x > size.x || src.y > size.y) {
+                src = coord;
+            }
+            float2 o = float2(fringe, 0.0);
+            half3 col = half3(content.eval(src + o).r, content.eval(src).g, content.eval(src - o).b);
+            if (glow > 0.0) {
+                float g = 6.0;
+                half3 halo = content.eval(src + float2(g, 0.0)).rgb + content.eval(src - float2(g, 0.0)).rgb
+                    + content.eval(src + float2(0.0, g)).rgb + content.eval(src - float2(0.0, g)).rgb;
+                col += halo * 0.125 * glow;
+            }
+            float n = hash(coord) - 0.5;
+            col += half3(grain * n * 0.12);
+            col *= half3(1.0 + flicker * 0.04 * sin(time * 9.0));
+            return half4(col, 1.0);
+        }
+    """
